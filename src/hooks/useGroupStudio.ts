@@ -64,7 +64,7 @@ export function useGroupStudio({
   const [groupDesignSession, setGroupDesignSession] =
     useState<GroupDesignSession | null>(null);
 
-  // Sync groups with NestJS server on mount
+  // Sync groups with the server on mount
   useEffect(() => {
     let isMounted = true;
     async function syncGroupsWithServer() {

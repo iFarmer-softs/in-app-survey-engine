@@ -25,7 +25,6 @@ public class SurveyEngineApplication {
         // Search locations for .env files
         String[] locations = {
                 "./",
-                "../server/",
                 "../",
                 "server-spring/"
         };

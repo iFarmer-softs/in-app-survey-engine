@@ -158,7 +158,7 @@ export const FlowchartListView: React.FC<FlowchartListViewProps> = ({
                     boxShadow: '0 0 6px rgba(16, 185, 129, 0.6)',
                   }}
                 />
-                NestJS Backend Connected
+                Server Connected
               </span>
             ) : (
               <span
@@ -179,7 +179,7 @@ export const FlowchartListView: React.FC<FlowchartListViewProps> = ({
                     backgroundColor: '#f59e0b',
                   }}
                 />
-                Local Mode (NestJS Offline)
+                Local Mode (Server Offline)
               </span>
             )}
           </div>

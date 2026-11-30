@@ -25,7 +25,7 @@ export function useProjectManager() {
   const [isServerConnected, setIsServerConnected] = useState<boolean>(false);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
-  // Check NestJS Server connectivity & load remote projects on mount
+  // Check server connectivity & load remote projects on mount
   useEffect(() => {
     let isMounted = true;
 
@@ -77,7 +77,7 @@ export function useProjectManager() {
           return;
         }
       } catch (err) {
-        console.warn('Failed to refresh from NestJS server, falling back to local storage', err);
+        console.warn('Failed to refresh from the server, falling back to local storage', err);
       }
     }
     setProjects(loadAllProjects());
@@ -135,7 +135,7 @@ export function useProjectManager() {
             onLoaded?.(serverProj);
           }
         } catch (err) {
-          console.error('Failed to create project on NestJS server:', err);
+          console.error('Failed to create project on the server:', err);
         }
       }
     },
@@ -163,7 +163,7 @@ export function useProjectManager() {
             });
           }
         } catch (err) {
-          console.error('Failed to duplicate project on NestJS server:', err);
+          console.error('Failed to duplicate project on the server:', err);
         }
       }
     },
@@ -193,7 +193,7 @@ export function useProjectManager() {
         try {
           await apiClient.deleteProject(id);
         } catch (err) {
-          console.error('Failed to delete project on NestJS server:', err);
+          console.error('Failed to delete project on the server:', err);
         }
       }
     },
@@ -219,7 +219,7 @@ export function useProjectManager() {
       });
       saveAllProjects(updated);
 
-      // Asynchronously sync to NestJS server in background
+      // Asynchronously sync to the server in background
       if (isServerConnected && activeProject.id) {
         setIsSyncing(true);
         try {
@@ -229,7 +229,7 @@ export function useProjectManager() {
             groupMeta,
           });
         } catch (err) {
-          console.warn('Background NestJS project sync warning:', err);
+          console.warn('Background project sync warning:', err);
         } finally {
           setIsSyncing(false);
         }
@@ -307,7 +307,7 @@ export function useProjectManager() {
             groupMeta: currentMeta || activeProject.groupMeta,
           })
           .catch((err) => {
-            console.error('Failed to save version to NestJS server:', err);
+            console.error('Failed to save version to the server:', err);
           });
       }
 
@@ -336,7 +336,7 @@ export function useProjectManager() {
         try {
           await apiClient.restoreVersion(activeProject.id, versionId);
         } catch (err) {
-          console.error('Failed to restore version on NestJS server:', err);
+          console.error('Failed to restore version on the server:', err);
         }
       }
     },

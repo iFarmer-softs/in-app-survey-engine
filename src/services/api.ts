@@ -3,8 +3,7 @@ import type { ReusableQuestionGroup } from '../types/group';
 import type { DynamicKycGroupResponse } from '../types/survey';
 import type { GroupMeta } from '../utils/schemaCompiler';
 
-// Base API URL: relative path so it uses Vite proxy in dev or same-origin in prod,
-// with direct fallback to localhost:3000 if needed.
+// Base API URL: relative path so it uses the Vite proxy (Spring on :8080) in dev or same-origin in prod.
 const API_BASE = '/api';
 
 class ApiService {
@@ -13,7 +12,7 @@ class ApiService {
   private healthCheckInterval = 10000; // 10 seconds
 
   /**
-   * Check if the NestJS backend server is responding.
+   * Check if the Spring backend is responding.
    */
   async checkHealth(): Promise<boolean> {
     const now = Date.now();

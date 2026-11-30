@@ -23,7 +23,7 @@ A high-performance Spring Boot 3.x (Java 21) backend server for the **In-App Sur
 
 ### 1. Database Configuration
 
-The application reads from `.env` in `server-spring/`, `../server/`, or `../`:
+The application reads from `.env` in `server-spring/` or `../`:
 
 ```properties
 # Server Port

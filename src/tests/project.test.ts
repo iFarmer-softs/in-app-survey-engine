@@ -2268,143 +2268,8 @@ assert.strictEqual(checkFramesOverlap({ x: 1069, y: 100, w: 440, h: 480 }, obsta
 
 console.log('   ✅ Free Transit Dragging & Smart Auto-Nudge Non-Overlap on Release operating with 100% precision.');
 
-// 26. NestJS Backend Modules & Schema Compiler Engine Tests
-console.log('2️⃣6️⃣ Testing NestJS Backend Server Services (Projects, Groups, Compiler & Storage)...');
-
-// 26A: StorageService initialization and seed integrity
-const { StorageService } = await import('../../server/src/storage/storage.service.js');
-const { ProjectsService } = await import('../../server/src/projects/projects.service.js');
-const { GroupsService } = await import('../../server/src/groups/groups.service.js');
-const { CompilerService } = await import('../../server/src/compiler/compiler.service.js');
-
-const testStorage = new StorageService();
-testStorage.onModuleInit();
-const allProjects = testStorage.getAllProjects();
-assert.ok(allProjects.length >= 1, 'Projects list must contain seeded projects');
-
-const allGroups = testStorage.getAllGroups();
-assert.ok(allGroups.length >= 4, 'Groups list must contain default question groups');
-
-// 26B: ProjectsService CRUD & Version Snapshotting
-const mockDbService = {
-  isPostgresConnected: () => false,
-  getProjectsRepo: () => null,
-  getGroupsRepo: () => null,
-  getStatusInfo: () => ({ connected: false, type: 'file-fallback' }),
-};
-const projService = new ProjectsService(testStorage, mockDbService as any);
-const createdProj = await projService.create({
-  title: 'NestJS Test Survey Flow',
-  titleBn: 'নেস্ট জেএস টেস্ট জরিপ',
-  description: 'Automated test form managed by NestJS backend.',
-  totalGroups: 2,
-});
-assert.strictEqual(createdProj.title, 'NestJS Test Survey Flow');
-assert.strictEqual(createdProj.currentVersion, '0.1.0');
-assert.strictEqual(createdProj.versions.length, 1);
-
-// Update project
-const updatedProj = await projService.update(createdProj.id, {
-  title: 'NestJS Test Survey Flow (Updated)',
-});
-assert.strictEqual(updatedProj.title, 'NestJS Test Survey Flow (Updated)');
-
-// Create version snapshot on server
-const { updatedProject: versionedProj, newVersion: serverVer } = await projService.createVersion(
-  createdProj.id,
-  {
-    version: '1.0.0',
-    title: 'V1.0 Production Release Snapshot',
-    isPublished: true,
-  }
-);
-assert.strictEqual(versionedProj.currentVersion, '1.0.0');
-assert.strictEqual(versionedProj.status, 'published');
-assert.strictEqual(serverVer.version, '1.0.0');
-
-// Restore version
-const restoredProj = await projService.restoreVersion(createdProj.id, createdProj.versions[0].id);
-assert.strictEqual(restoredProj.currentVersion, '0.1.0', 'Must restore to baseline version');
-
-// Delete test project
-await projService.delete(createdProj.id);
-await assert.rejects(async () => await projService.findOne(createdProj.id), /not found/, 'Deleted project must no longer exist');
-
-// 26C: GroupsService CRUD
-const grpService = new GroupsService(testStorage, mockDbService as any);
-const createdGrp = await grpService.create({
-  name: 'Livestock Health Survey',
-  nameBn: 'গবাদিপশু স্বাস্থ্য তথ্য',
-  category: 'custom',
-  color: '#8b5cf6',
-  questions: [
-    {
-      question: 'Vaccination completed?',
-      question_bn: 'টিকা দেওয়া হয়েছে কি?',
-      answer_type: 'select_one',
-      mandatory: true,
-    },
-  ],
-});
-assert.strictEqual(createdGrp.name, 'Livestock Health Survey');
-assert.strictEqual(createdGrp.questions.length, 1);
-
-// Clean up test group
-await grpService.delete(createdGrp.id);
-
-// 26D: CompilerService Dynamic KYC Compilation & Diagnostics
-const compilerService = new CompilerService();
-const compiledKyc = compilerService.compile({
-  nodes: [
-    {
-      id: 'q-nest-1',
-      type: 'question',
-      position: { x: 100, y: 100 },
-      data: { question_id: 201, question: 'Farmer Annual Income', answer_type: 'integer', group: 1 },
-    },
-    {
-      id: 'q-nest-2',
-      type: 'question',
-      position: { x: 100, y: 250 },
-      data: { question_id: 202, question: 'Income Source', answer_type: 'dropdown', group: 1 },
-    },
-  ],
-  edges: [
-    {
-      id: 'e-201-202',
-      source: 'q-nest-1',
-      target: 'q-nest-2',
-      label: '> 50000',
-    },
-  ],
-  groupMeta: {
-    groupNumber: 1,
-    totalGroups: 2,
-    hasNextGroup: true,
-    instruction: 'Income assessment section',
-    groupJumps: [],
-  },
-});
-
-assert.strictEqual(compiledKyc.total_groups, 2);
-assert.strictEqual(compiledKyc.data.length, 2);
-assert.strictEqual(compiledKyc.data[1].question_id, 202);
-assert.deepStrictEqual(compiledKyc.data[1].depends_on, [201]);
-assert.ok(compiledKyc.data[1].validation?.['201']);
-assert.strictEqual(compiledKyc.data[1].validation['201'].validation, '> 50000');
-
-// Diagnostics validation
-const nestDiagnostics = compilerService.validate({
-  nodes: [
-    { id: 'start-1', type: 'start' },
-    { id: 'q-1', type: 'question', data: { question: 'Q1' } },
-  ],
-  edges: [{ id: 'e1', source: 'start-1', target: 'q-1' }],
-});
-assert.strictEqual(nestDiagnostics.summary.totalNodes, 2);
-assert.strictEqual(nestDiagnostics.summary.totalQuestions, 1);
-
-console.log('   ✅ NestJS Backend Server Services (Projects, Groups, Compiler & Storage) operating with 100% precision.');
+// 26. (moved) // Server-side checks (projects, groups, compiler, survey serving & ingestion) now live with the Spring backend:
+// iFarmerAppBackend src/test/java/asia/ifarmer/appbackend/survey/SurveyEngineServicesTest.java
 
 // 27: Mobile Preview Simulator Engine (Multi-page, Nested JSON, Dependencies & Navigation)
 console.log('\n2️⃣7️⃣ Testing Mobile Preview Engine: Multi-Page Pagination, Nested JSON & Dependency Navigation...');
@@ -2786,22 +2651,6 @@ assert.ok(q805?.validation?.['802'], 'Q805 must have validation for parent 802')
 assert.strictEqual(q805?.validation?.['802']?.validation_type, 'less_or_equal', 'Else on greater condition must invert to less_or_equal');
 assert.strictEqual(q805?.validation?.['802']?.validation, 50000);
 
-// Also verify with NestJS CompilerService
-const nestCompiledElse = compilerService.compile({
-  nodes: testNodesElse,
-  edges: testEdgesElse,
-  groupMeta: { groupNumber: 1, totalGroups: 1, hasNextGroup: false },
-});
-
-const nq802 = nestCompiledElse.data.find((q: any) => q.question_id === 802);
-const nq803 = nestCompiledElse.data.find((q: any) => q.question_id === 803);
-const nq805 = nestCompiledElse.data.find((q: any) => q.question_id === 805);
-
-assert.strictEqual(nq802.validation['801'].validation_type, 'match');
-assert.strictEqual(nq803.validation['801'].validation_type, 'not_match');
-assert.strictEqual(nq803.validation['801'].validation, 'Yes');
-assert.strictEqual(nq805.validation['802'].validation_type, 'less_or_equal');
-
 // Also test Decision Node Else handle connecting across groups (Group Jump)
 const testJumpNodesElse: any[] = [
   {
@@ -3153,180 +3002,8 @@ assert.strictEqual((committedNodes.find((n) => n.id === 'sym-jump')!.data as any
 
 console.log('   ✅ Synchronized Parent Container Dragging & Universal Symbol Enclosure operating with 100% precision.');
 
-// ============================================================================
-// 33. Testing Phase 1: Survey Serving & Dynamic KYC Response Ingestion API
-// ============================================================================
-console.log('\n3️⃣3️⃣ Testing Phase 1: Survey Serving & Dynamic KYC Response Ingestion API...');
-
-const { SurveysService } = await import('../../server/src/surveys/surveys.service.js');
-
-const surveyDbMock = {
-  isPostgresConnected: () => false,
-  getProjectsRepo: () => null,
-  getGroupsRepo: () => null,
-  getResponsesRepo: () => null,
-  getStatusInfo: () => ({ connected: false, type: 'file-fallback' }),
-};
-
-const surveyProjectService = new ProjectsService(testStorage, surveyDbMock as any);
-const surveyCompilerService = new CompilerService();
-const surveysService = new SurveysService(
-  surveyProjectService,
-  surveyCompilerService,
-  surveyDbMock as any,
-  testStorage
-);
-
-// 33A: Create a test survey project with 2 groups
-testStorage.deleteResponsesBySurveyId('proj-1');
-const testKycSurvey = await surveyProjectService.create({
-  title: 'Potato Farmer Field KYC 2026',
-  titleBn: 'আলু চাষী মাঠ পর্যায় কেওয়াইসি ২০২৬',
-  description: 'Mobile dynamic KYC survey for agricultural micro-credit assessment.',
-  totalGroups: 2,
-  nodes: [
-    {
-      id: 'q-node-101',
-      type: 'question',
-      position: { x: 100, y: 100 },
-      data: {
-        question_id: 101,
-        question: 'Do you cultivate potato this season?',
-        question_bn: 'আপনি কি এই মৌসুমে আলু চাষ করেছেন?',
-        answer_type: 'select_one',
-        options: 'হ্যাঁ, না',
-        mandatory: true,
-        group: 1,
-      },
-    },
-    {
-      id: 'q-node-102',
-      type: 'question',
-      position: { x: 100, y: 250 },
-      data: {
-        question_id: 102,
-        question: 'Total Land Acreage for Potato',
-        question_bn: 'আলু চাষকৃত জমির পরিমাণ (একর)',
-        answer_type: 'float',
-        mandatory: true,
-        group: 1,
-      },
-    },
-    {
-      id: 'q-node-201',
-      type: 'question',
-      position: { x: 400, y: 100 },
-      data: {
-        question_id: 201,
-        question: 'Expected Harvest Month',
-        question_bn: 'প্রত্যাশিত ফসল তোলার মাস',
-        answer_type: 'dropdown',
-        options: 'জানুয়ারি, ফেব্রুয়ারি, মার্চ',
-        mandatory: true,
-        group: 2,
-      },
-    },
-  ],
-  edges: [
-    {
-      id: 'e-101-102',
-      source: 'q-node-101',
-      sourceHandle: 'opt-হ্যাঁ',
-      target: 'q-node-102',
-      data: { validationType: 'match', triggerValue: 'হ্যাঁ' },
-    },
-  ],
-  groupMeta: {
-    groupNumber: 1,
-    totalGroups: 2,
-    hasNextGroup: true,
-    instruction: 'কৃষকের আলু চাষ ও ফলন সংক্রান্ত তথ্য সংগ্রহ করুন।',
-    groupJumps: [{ group_id: '2', group_title: 'মৌসুম ও ফলন তথ্য' }],
-  },
-});
-
-// 33B: Test listSurveys()
-const surveyList = await surveysService.listSurveys();
-assert.ok(surveyList.length >= 1, 'Survey list must contain created survey');
-const createdHeader = surveyList.find((s) => s.id === testKycSurvey.id);
-assert.ok(createdHeader, 'Created survey must be found in survey list');
-assert.strictEqual(createdHeader?.title, 'Potato Farmer Field KYC 2026');
-assert.strictEqual(createdHeader?.totalGroups, 2);
-
-// 33C: Test getSurveyGroup(1) for mobile runtime
-const group1Schema = await surveysService.getSurveyGroup(testKycSurvey.id, 1);
-assert.strictEqual(group1Schema.current_group, 1);
-assert.strictEqual(group1Schema.total_groups, 2);
-assert.strictEqual(group1Schema.next, true, 'Next group must be available since group 2 exists');
-assert.strictEqual(group1Schema.data.length, 2, 'Group 1 must contain 2 questions');
-assert.strictEqual(group1Schema.data[0].question_id, 101);
-assert.strictEqual(group1Schema.data[1].question_id, 102);
-assert.deepStrictEqual(group1Schema.data[1].depends_on, [101], 'Question 102 must depend on Question 101');
-
-// 33D: Test getSurveyGroup(2) for mobile runtime
-const group2Schema = await surveysService.getSurveyGroup(testKycSurvey.id, 2);
-assert.strictEqual(group2Schema.current_group, 2);
-assert.strictEqual(group2Schema.next, false, 'Group 2 is final group so next must be false');
-assert.strictEqual(group2Schema.data.length, 1, 'Group 2 must contain 1 question');
-assert.strictEqual(group2Schema.data[0].question_id, 201);
-
-// 33E: Test submitResponse() for Group 1 with answers & GPS location
-const submittedGroup1 = await surveysService.submitResponse(testKycSurvey.id, {
-  groupNumber: 1,
-  respondentId: 'farmer-karim-007',
-  surveyorId: 'agent-shafiq-10',
-  latitude: 24.3745,
-  longitude: 88.6042,
-  isGroupJumped: false,
-  answers: {
-    '101': 'হ্যাঁ',
-    '102': '2.5',
-  },
-});
-
-assert.ok(submittedGroup1.id.startsWith('resp-'));
-assert.strictEqual(submittedGroup1.groupNumber, 1);
-assert.strictEqual(submittedGroup1.respondentId, 'farmer-karim-007');
-assert.strictEqual(submittedGroup1.surveyorId, 'agent-shafiq-10');
-assert.strictEqual(submittedGroup1.latitude, 24.3745);
-assert.strictEqual(submittedGroup1.longitude, 88.6042);
-assert.strictEqual((submittedGroup1.answers as any)['101'], 'হ্যাঁ');
-assert.strictEqual((submittedGroup1.answers as any)['102'], '2.5');
-
-// 33F: Test Resumption & Coordinator Review / Modify Pre-fill: getSurveyGroup(1, 'farmer-karim-007')
-const resumedGroup1 = await surveysService.getSurveyGroup(testKycSurvey.id, 1, 'farmer-karim-007');
-assert.strictEqual(resumedGroup1.data[0].value, 'হ্যাঁ', 'Question 101 must be pre-filled with previous answer');
-assert.strictEqual(resumedGroup1.data[1].value, '2.5', 'Question 102 must be pre-filled with previous answer');
-
-// 33G: Test submitResponse() for Group 2
-const submittedGroup2 = await surveysService.submitResponse(testKycSurvey.id, {
-  groupNumber: 2,
-  respondentId: 'farmer-karim-007',
-  surveyorId: 'agent-shafiq-10',
-  latitude: 24.3750,
-  longitude: 88.6045,
-  isGroupJumped: false,
-  answers: [
-    { questionId: 201, answer: 'ফেব্রুয়ারি' },
-  ],
-});
-assert.strictEqual(submittedGroup2.groupNumber, 2);
-
-// 33H: Test getRespondentSummary() for Coordinator / Supervisor View
-const summary = await surveysService.getRespondentSummary(testKycSurvey.id, 'farmer-karim-007');
-assert.strictEqual(summary.respondentId, 'farmer-karim-007');
-assert.strictEqual(summary.completedGroupsCount, 2, 'Farmer Karim must have 2 completed group submissions');
-assert.strictEqual(summary.answers['101'], 'হ্যাঁ');
-assert.strictEqual(summary.answers['102'], '2.5');
-assert.strictEqual(summary.answers['201'], 'ফেব্রুয়ারি');
-assert.strictEqual(summary.lastLocation.lat, 24.3750);
-assert.strictEqual(summary.lastLocation.lng, 88.6045);
-
-// Clean up test survey
-await surveyProjectService.delete(testKycSurvey.id);
-
-console.log('   ✅ Survey Serving (GET /api/surveys/:id/groups/:g) & Ingestion (POST /responses) verified with 100% precision.');
-console.log('   ✅ Resumption & Coordinator Review pre-fill (ModifyCreditScoreKycActivity flow) verified with 100% precision.');
+// 33. (moved) // Server-side checks (projects, groups, compiler, survey serving & ingestion) now live with the Spring backend:
+// iFarmerAppBackend src/test/java/asia/ifarmer/appbackend/survey/SurveyEngineServicesTest.java
 
 // 34: Question Group Library & Flow Architecture Compatibility Engine
 console.log('\n3️⃣4️⃣ Testing Question Group Library & Flow Architecture Compatibility...');
@@ -6233,22 +5910,15 @@ assert.strictEqual(
   true,
   'Action buttons must have figma-dock-action class for direct dock pill integration'
 );
-assert.strictEqual(
-  figmaToolbarSource.includes("isExpanded ? 'is-expanded' : 'is-collapsed'"),
-  true,
-  'Action buttons must support smooth is-expanded and is-collapsed transitions'
-);
+// Toolbars are always fully shown (hamburger removed): no collapsed state, no hamburger
+assert.ok(figmaToolbarSource.includes('figma-dock-action is-expanded'), 'Bottom dock actions are always expanded');
+assert.ok(!figmaToolbarSource.includes('figma-hamburger-btn'), 'Bottom dock has no hamburger');
 
 // 58C: CSS Flex-gap neutralizer and transition definitions
 assert.strictEqual(
   indexCssSource.includes('margin-left: -4px !important;'),
   true,
   'Collapsed dock action items must neutralize 4px flex gap for zero footprint'
-);
-assert.strictEqual(
-  indexCssSource.includes('transform: rotate(90deg)'),
-  true,
-  'Hamburger button must rotate smoothly when active'
 );
 
 // 58D: Smooth Hamburger State & Outside/Escape handling simulation
@@ -6523,11 +6193,8 @@ console.log('   ✅ Header Tools Dropdown Replacement with Direct Danger Clear C
 // ---------------------------------------------------------------------------
 console.log('\n6️⃣2️⃣ Testing Top Floating Action Bar Integrated Hamburger Menu & Expandable Actions...');
 
-// 62A: Hamburger button exists in Header.tsx
-assert.ok(
-  updatedHeaderSource.includes('figma-action-btn figma-hamburger-btn'),
-  'Header.tsx must contain a figma-action-btn figma-hamburger-btn trigger'
-);
+// 62A: Top bar actions are always shown (hamburger removed)
+assert.ok(!updatedHeaderSource.includes('figma-hamburger-btn'), 'Header has no hamburger');
 
 // 62B: Question Group Library, Clear Canvas, and Warning/Diagnostics are in figma-dock-action buttons
 assert.ok(
@@ -6548,24 +6215,9 @@ assert.strictEqual(
   'Warning/Diagnostics icon must be removed from header-center-dock for now per user request'
 );
 
-// 62C: Smooth hover and pin interactions matching bottom floating action bar
-assert.ok(
-  updatedHeaderSource.includes('handleMouseEnter') &&
-  updatedHeaderSource.includes('handleMouseLeave') &&
-  updatedHeaderSource.includes('handleTogglePin'),
-  'Header must handle mouse enter, mouse leave (with delay), and pin toggle for smooth reveal'
-);
 
 // 62D: CSS rules for header-center-dock hamburger and expandable actions exist
 const updatedCssSource = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf-8');
-assert.ok(
-  updatedCssSource.includes('.header-center-dock .figma-hamburger-btn'),
-  'index.css must define styling for .header-center-dock .figma-hamburger-btn'
-);
-assert.ok(
-  updatedCssSource.includes('.header-center-dock .figma-action-btn.figma-dock-action.is-collapsed'),
-  'index.css must define collapsed state for .header-center-dock .figma-dock-action'
-);
 assert.ok(
   updatedCssSource.includes('.header-center-dock .figma-action-btn.figma-dock-action.is-expanded'),
   'index.css must define expanded state for .header-center-dock .figma-dock-action'
