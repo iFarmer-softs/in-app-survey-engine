@@ -69,7 +69,7 @@ export const SaveSelectionAsGroupModal: React.FC<SaveSelectionAsGroupModalProps>
       groupId: groupId && groupId > 0 ? groupId : 1,
       name: name.trim(),
       nameBn: nameBn.trim() || name.trim(),
-      description: description.trim() || 'Reusable group created from flowchart canvas selection.',
+      description: description.trim() || 'Reusable group created from form canvas selection.',
       category,
       color,
     });
@@ -100,7 +100,7 @@ export const SaveSelectionAsGroupModal: React.FC<SaveSelectionAsGroupModalProps>
                 <CheckCircle2 size={13} />
                 <span>{selectedQuestions.length} Questions Included in Group</span>
               </span>
-              <span className="selection-note">Order matches top-to-bottom flowchart progression</span>
+              <span className="selection-note">Order matches top-to-bottom form progression</span>
             </div>
 
             <div className="selection-questions-scroll">

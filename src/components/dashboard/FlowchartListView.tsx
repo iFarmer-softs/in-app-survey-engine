@@ -1,20 +1,18 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   PlusCircle,
   FolderKanban,
-  Sparkles,
   Workflow,
   Copy,
   Trash2,
   Download,
-  Calendar,
   Layers,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-  HelpCircle,
   History,
+  Plus,
+  Clock,
+  MoreVertical,
+  ExternalLink,
   Sun,
   Moon,
 } from 'lucide-react';
@@ -57,6 +55,15 @@ export const FlowchartListView: React.FC<FlowchartListViewProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
+  // Close the card menu on any outside click.
+  useEffect(() => {
+    if (!openMenuId) return;
+    const close = () => setOpenMenuId(null);
+    document.addEventListener('click', close);
+    return () => document.removeEventListener('click', close);
+  }, [openMenuId]);
 
   // Filtered projects
   const filteredProjects = useMemo(() => {
@@ -99,18 +106,25 @@ export const FlowchartListView: React.FC<FlowchartListViewProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const formatRelativeTime = (isoString: string) => {
-    try {
-      const date = new Date(isoString);
-      return date.toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return 'Recently';
-    }
+  // Stable per-survey accent so tiles are easy to tell apart at a glance.
+  const accentFor = (id: string) => {
+    const palette = ['#10b981', '#0ea5e9', '#6366f1', '#f59e0b', '#ec4899', '#14b8a6'];
+    let h = 0;
+    for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return palette[h % palette.length];
+  };
+
+  const formatDate = (isoString: string) => {
+    const date = new Date(isoString);
+    return Number.isNaN(date.getTime())
+      ? '—'
+      : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const runMenuAction = (e: React.MouseEvent, action: () => void) => {
+    e.stopPropagation();
+    setOpenMenuId(null);
+    action();
   };
 
   return (
@@ -169,9 +183,9 @@ export const FlowchartListView: React.FC<FlowchartListViewProps> = ({
               </span>
             )}
           </div>
-          <h1 className="dashboard-main-title">Survey Flowcharts Directory</h1>
+          <h1 className="dashboard-main-title">Survey Forms Directory</h1>
           <p className="dashboard-subtitle">
-            Manage, duplicate, and design dynamic KYC flowcharts for facilitator mobile apps.
+            Manage, duplicate, and design dynamic KYC forms for facilitator mobile apps.
           </p>
         </div>
 
@@ -196,7 +210,7 @@ export const FlowchartListView: React.FC<FlowchartListViewProps> = ({
               }}
             >
               <FolderKanban size={14} className="text-emerald" />
-              <span>Flowcharts</span>
+              <span>Forms</span>
             </button>
             {onNavigateToGroups && (
               <button
@@ -229,11 +243,11 @@ export const FlowchartListView: React.FC<FlowchartListViewProps> = ({
               type="button"
               className="btn btn-secondary"
               onClick={onNavigateToStudio}
-              title={`Open Flowchart Studio (${activeProjectTitle || 'Current Project'})`}
+              title={`Open Form Studio (${activeProjectTitle || 'Current Project'})`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
               <Workflow size={15} />
-              <span>Flowchart Studio →</span>
+              <span>Form Studio →</span>
             </button>
           )}
 
@@ -265,7 +279,7 @@ export const FlowchartListView: React.FC<FlowchartListViewProps> = ({
             onClick={onCreateNew}
           >
             <PlusCircle size={18} />
-            <span>Create New Flowchart</span>
+            <span>Create New Form</span>
           </button>
         </div>
       </div>
@@ -274,7 +288,7 @@ export const FlowchartListView: React.FC<FlowchartListViewProps> = ({
       <div className="dashboard-stats-grid">
         <div className="stat-card">
           <div className="stat-value">{stats.total}</div>
-          <div className="stat-label">Total Flowcharts</div>
+          <div className="stat-label">Total Forms</div>
         </div>
         <div className="stat-card">
           <div className="stat-value text-emerald">{stats.published}</div>
@@ -297,7 +311,7 @@ export const FlowchartListView: React.FC<FlowchartListViewProps> = ({
           <input
             type="text"
             className="dashboard-search-input"
-            placeholder="Search flowcharts by name, Bengali title, or keyword..."
+            placeholder="Search forms by name, Bengali title, or keyword..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -335,150 +349,116 @@ export const FlowchartListView: React.FC<FlowchartListViewProps> = ({
         </div>
       </div>
 
-      {/* Flowcharts Grid */}
-      <div className="flowchart-cards-grid">
+      {/* Survey tiles: each cover is a tiny canvas sketch in the survey's accent colour */}
+      <div className="survey-tile-grid">
+        {projects.length === 0 && (
+          <button className="survey-tile survey-tile-create" onClick={onCreateNew}>
+            <div className="survey-tile-cover">
+              <span className="survey-tile-create-icon">
+                <Plus size={28} />
+              </span>
+            </div>
+            <div className="survey-tile-body">
+              <div className="survey-tile-title">Create new survey</div>
+              <div className="survey-tile-sub">Start from a blank form</div>
+            </div>
+          </button>
+        )}
+
         {filteredProjects.map((p) => {
-          const isActive = p.id === activeProjectId;
-          const questionCount = p.nodes.filter(
-            (n) => n.type === 'question'
-          ).length;
+          const questionCount = p.nodes.filter((n) => n.type === 'question').length;
+          const groupCount = p.groupMeta?.totalGroups || 1;
 
           return (
             <div
               key={p.id}
-              className={`flowchart-project-card ${isActive ? 'is-current-active' : ''
-                }`}
+              role="button"
+              tabIndex={0}
+              className={`survey-tile ${p.id === activeProjectId ? 'is-active' : ''}`}
+              style={{ '--tile-accent': accentFor(p.id) } as React.CSSProperties}
               onClick={() => onOpenProject(p.id)}
+              onKeyDown={(e) => e.key === 'Enter' && onOpenProject(p.id)}
             >
-              {/* Card Top Row */}
-              <div className="card-header-row">
-                <div className="status-badge-wrap">
-                  <span
-                    className={`status-pill status-${p.status}`}
-                  >
-                    {p.status === 'published' ? (
-                      <>
-                        <CheckCircle2 size={11} />
-                        <span>Published</span>
-                      </>
-                    ) : (
-                      <>
-                        <Clock size={11} />
-                        <span>Draft</span>
-                      </>
-                    )}
+              <div className="survey-tile-cover">
+                <svg className="survey-tile-sketch" viewBox="0 0 120 72" aria-hidden="true">
+                  <path d="M60 18v10M60 44l-24 8M60 44l24 8" />
+                  <rect x="44" y="6" width="32" height="12" rx="6" />
+                  <path className="is-decision" d="M60 28l10 8-10 8-10-8z" />
+                  <rect x="20" y="52" width="32" height="12" rx="3" />
+                  <rect x="68" y="52" width="32" height="12" rx="3" />
+                </svg>
+                <span className={`survey-tile-status status-${p.status}`}>
+                  {p.status === 'published' ? 'Published' : 'Draft'}
+                </span>
+                <span className="survey-tile-version">v{p.currentVersion || '0.1.0'}</span>
+                <div className="survey-tile-chips">
+                  <span>
+                    {questionCount} {questionCount === 1 ? 'question' : 'questions'}
                   </span>
-                  <span className="version-pill-tag">
-                    v{p.currentVersion || '1.0.0'}
+                  <span>
+                    {groupCount} {groupCount === 1 ? 'group' : 'groups'}
                   </span>
-                  {isActive && (
-                    <span className="current-badge">
-                      <Sparkles size={11} />
-                      <span>Active in Studio</span>
-                    </span>
-                  )}
                 </div>
+              </div>
 
-                <div className="card-actions-quick" onClick={(e) => e.stopPropagation()}>
-                  {onOpenVersionHistory && (
-                    <button
-                      className="quick-icon-btn"
-                      title="View Version History & Releases"
-                      onClick={() => onOpenVersionHistory(p)}
-                    >
-                      <History size={14} />
-                    </button>
-                  )}
+              <div className="survey-tile-body">
+                <div className="survey-tile-title" title={p.title}>
+                  {p.title}
+                </div>
+                <div className="survey-tile-sub">{p.titleBn || p.description || '\u00a0'}</div>
+                <div className="survey-tile-meta">
+                  <Clock size={13} />
+                  <span>Edited {formatDate(p.updatedAt)}</span>
                   <button
-                    className="quick-icon-btn"
-                    title="Export JSON"
-                    onClick={(e) => handleQuickExport(e, p)}
-                  >
-                    <Download size={14} />
-                  </button>
-                  <button
-                    className="quick-icon-btn"
-                    title="Duplicate Flowchart"
-                    onClick={() => onDuplicateProject(p.id)}
-                  >
-                    <Copy size={14} />
-                  </button>
-                  <button
-                    className="quick-icon-btn text-danger"
-                    title="Delete Flowchart"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `Are you sure you want to delete "${p.title}"?`
-                        )
-                      ) {
-                        onDeleteProject(p.id);
-                      }
+                    className="survey-tile-menu-btn"
+                    aria-label={`More actions for ${p.title}`}
+                    aria-expanded={openMenuId === p.id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenMenuId(openMenuId === p.id ? null : p.id);
                     }}
                   >
-                    <Trash2 size={14} />
+                    <MoreVertical size={16} />
                   </button>
                 </div>
               </div>
 
-              {/* Title & Description */}
-              <div className="card-body">
-                <h3 className="card-title">{p.title}</h3>
-                {p.titleBn && (
-                  <div className="card-title-bn">{p.titleBn}</div>
-                )}
-                <p className="card-description">{p.description}</p>
-              </div>
-
-              {/* Metadata chips */}
-              <div className="card-meta-row">
-                <div className="meta-chip" title="Total Groups">
-                  <Layers size={13} />
-                  <span>{p.groupMeta.totalGroups} Groups</span>
+              {openMenuId === p.id && (
+                <div className="survey-tile-menu" role="menu" onClick={(e) => e.stopPropagation()}>
+                  <button role="menuitem" onClick={(e) => runMenuAction(e, () => onOpenProject(p.id))}>
+                    <ExternalLink size={14} /> Open
+                  </button>
+                  {onOpenVersionHistory && (
+                    <button role="menuitem" onClick={(e) => runMenuAction(e, () => onOpenVersionHistory(p))}>
+                      <History size={14} /> Version history
+                    </button>
+                  )}
+                  <button role="menuitem" onClick={(e) => runMenuAction(e, () => handleQuickExport(e, p))}>
+                    <Download size={14} /> Export JSON
+                  </button>
+                  <button role="menuitem" onClick={(e) => runMenuAction(e, () => onDuplicateProject(p.id))}>
+                    <Copy size={14} /> Make a copy
+                  </button>
+                  <button
+                    role="menuitem"
+                    className="is-danger"
+                    onClick={(e) =>
+                      runMenuAction(e, () => {
+                        if (window.confirm(`Are you sure you want to delete "${p.title}"?`)) onDeleteProject(p.id);
+                      })
+                    }
+                  >
+                    <Trash2 size={14} /> Delete
+                  </button>
                 </div>
-                <div className="meta-chip" title="Questions & Nodes">
-                  <Workflow size={13} />
-                  <span>{questionCount} Questions ({p.nodes.length} Nodes)</span>
-                </div>
-                <div className="meta-chip" title="Last Updated">
-                  <Calendar size={13} />
-                  <span>{formatRelativeTime(p.updatedAt)}</span>
-                </div>
-              </div>
-
-              {/* Card Footer: Open In Studio Button */}
-              <div className="card-footer-row">
-                <button
-                  className={`card-open-btn ${isActive ? 'is-active-btn' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenProject(p.id);
-                  }}
-                >
-                  <span>{isActive ? 'Continue in Studio' : 'Open in Studio'}</span>
-                  <ArrowRight size={14} />
-                </button>
-              </div>
+              )}
             </div>
           );
         })}
 
-        {filteredProjects.length === 0 && (
+        {projects.length > 0 && filteredProjects.length === 0 && (
           <div className="no-flowcharts-empty">
-            <div className="empty-icon-wrap">
-              <HelpCircle size={32} />
-            </div>
-            <h3>No flowcharts found</h3>
-            <p>
-              Try adjusting your search query or create a new survey flowchart.
-            </p>
-            <button
-              className="btn btn-secondary"
-              onClick={onCreateNew}
-            >
-              <PlusCircle size={16} />
-              <span>Create New Flowchart</span>
-            </button>
+            <h3>No surveys match your search</h3>
           </div>
         )}
       </div>

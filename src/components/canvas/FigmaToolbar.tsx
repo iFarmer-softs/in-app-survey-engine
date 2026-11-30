@@ -12,7 +12,6 @@ import {
   Loader2,
   Smartphone,
   Code2,
-  Menu,
 } from 'lucide-react';
 import { useReactFlow, useViewport } from '@xyflow/react';
 import type { ThemeMode, ResolvedTheme } from '../../hooks/useTheme';
@@ -48,10 +47,7 @@ export const FigmaToolbar: React.FC<FigmaToolbarProps> = ({
   const { zoomIn, zoomOut, fitView, zoomTo } = useReactFlow();
   const { zoom } = useViewport();
 
-  const [isHovered, setIsHovered] = useState(false);
-  const [isPinned, setIsPinned] = useState(false);
   const [isZoomMenuOpen, setIsZoomMenuOpen] = useState(false);
-  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const zoomMenuRef = useRef<HTMLDivElement>(null);
 
   // Close zoom menu on outside click
@@ -69,67 +65,11 @@ export const FigmaToolbar: React.FC<FigmaToolbarProps> = ({
     };
   }, [isZoomMenuOpen]);
 
-  const handleMouseEnter = () => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-      hoverTimeoutRef.current = null;
-    }
-    setIsHovered(true);
-  };
-
-  const handleMouseLeave = () => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-    }
-    hoverTimeoutRef.current = setTimeout(() => {
-      setIsHovered(false);
-    }, 280);
-  };
-
-  const handleTogglePin = () => {
-    setIsPinned((prev) => {
-      const next = !prev;
-      if (!next) {
-        setIsHovered(false);
-      }
-      return next;
-    });
-  };
-
-  // Close pinned state on outside click or Escape key
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && target.closest('.figma-hamburger-btn, .figma-dock-action')) {
-        return;
-      }
-      setIsPinned(false);
-      setIsHovered(false);
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsPinned(false);
-        setIsHovered(false);
-      }
-    };
-
-    if (isPinned || isHovered) {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('keydown', handleKeyDown);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isPinned, isHovered]);
-
-  const isExpanded = isHovered || isPinned;
   const zoomPercentage = Math.round((zoom || 1) * 100);
 
   return (
     <div className="figma-bottom-dock animate-in">
-      <div className={`figma-dock-pill ${isExpanded ? 'is-actions-expanded' : ''}`}>
+      <div className="figma-dock-pill">
         {/* Tool Mode: Select (V) */}
         <button
           type="button"
@@ -253,38 +193,20 @@ export const FigmaToolbar: React.FC<FigmaToolbarProps> = ({
           </button>
         </div>
 
-        {/* Primary Actions: Integrated directly into figma-dock-pill, smoothly handled by hamburger */}
+        {/* Primary Actions: always visible */}
         {(onCycleTheme || onSave || onOpenMobileModal || onOpenJsonModal) && (
           <>
             <div className="figma-dock-divider" />
-
-            {/* Hamburger Menu Trigger Icon */}
-            <button
-              type="button"
-              className={`figma-action-btn figma-hamburger-btn ${isExpanded ? 'is-active' : ''}`}
-              onClick={handleTogglePin}
-              onMouseEnter={handleMouseEnter}
-              onMouseLeave={handleMouseLeave}
-              data-tooltip={isExpanded ? 'Collapse Actions' : 'Expand Actions'}
-              data-tooltip-pos="top"
-              aria-label="Actions Menu"
-            >
-              <Menu size={16} />
-            </button>
 
             {/* 1. Theme Toggle */}
             {onCycleTheme && (
               <button
                 type="button"
-                className={`figma-action-btn figma-dock-action ${isExpanded ? 'is-expanded' : 'is-collapsed'}`}
+                className={`figma-action-btn figma-dock-action is-expanded`}
                 onClick={onCycleTheme}
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
                 data-tooltip={`Theme: ${(theme || 'system').toUpperCase()} (${resolvedTheme === 'light' ? 'Light' : 'Dark'})`}
                 data-tooltip-pos="top"
                 aria-label="Toggle Theme"
-                tabIndex={isExpanded ? 0 : -1}
-                aria-hidden={!isExpanded}
               >
                 {resolvedTheme === 'light' ? (
                   <Sun size={15} className="text-amber-400" />
@@ -294,20 +216,16 @@ export const FigmaToolbar: React.FC<FigmaToolbarProps> = ({
               </button>
             )}
 
-            {/* 2. Save Flowchart */}
+            {/* 2. Save Form */}
             {onSave && (
               <button
                 type="button"
-                className={`figma-action-btn btn-save figma-dock-action ${isExpanded ? 'is-expanded' : 'is-collapsed'} ${isSaved ? 'is-saved' : ''} ${isSaving ? 'is-saving' : ''}`}
+                className={`figma-action-btn btn-save figma-dock-action is-expanded ${isSaved ? 'is-saved' : ''} ${isSaving ? 'is-saving' : ''}`}
                 onClick={onSave}
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
                 disabled={isSaving}
-                data-tooltip="Save Flowchart (Ctrl+S)"
+                data-tooltip="Save Form (Ctrl+S)"
                 data-tooltip-pos="top"
-                aria-label="Save Flowchart"
-                tabIndex={isExpanded ? 0 : -1}
-                aria-hidden={!isExpanded}
+                aria-label="Save Form"
               >
                 {isSaving ? (
                   <Loader2 size={15} className="animate-spin text-emerald-400" />
@@ -323,15 +241,11 @@ export const FigmaToolbar: React.FC<FigmaToolbarProps> = ({
             {onOpenMobileModal && (
               <button
                 type="button"
-                className={`figma-action-btn figma-dock-action ${isExpanded ? 'is-expanded' : 'is-collapsed'}`}
+                className={`figma-action-btn figma-dock-action is-expanded`}
                 onClick={onOpenMobileModal}
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
                 data-tooltip="Mobile App Preview"
                 data-tooltip-pos="top"
                 aria-label="Mobile App Preview"
-                tabIndex={isExpanded ? 0 : -1}
-                aria-hidden={!isExpanded}
               >
                 <Smartphone size={15} />
               </button>
@@ -341,15 +255,11 @@ export const FigmaToolbar: React.FC<FigmaToolbarProps> = ({
             {onOpenJsonModal && (
               <button
                 type="button"
-                className={`figma-action-btn btn-primary-icon figma-dock-action ${isExpanded ? 'is-expanded' : 'is-collapsed'}`}
+                className={`figma-action-btn btn-primary-icon figma-dock-action is-expanded`}
                 onClick={onOpenJsonModal}
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
                 data-tooltip="Generate Survey JSON"
                 data-tooltip-pos="top"
                 aria-label="Generate Survey JSON"
-                tabIndex={isExpanded ? 0 : -1}
-                aria-hidden={!isExpanded}
               >
                 <Code2 size={15} />
               </button>

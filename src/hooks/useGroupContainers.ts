@@ -620,7 +620,7 @@ export function useGroupContainers({
         return { x: f.position.x, y: f.position.y, w: fW, h: fH };
       });
 
-      // 2. If group has a full flowchart node graph (decisions, processes, terminals, groupFrames, edges)
+      // 2. If group has a full form node graph (decisions, processes, terminals, groupFrames, edges)
       if (group.flowNodes && group.flowNodes.length > 0) {
         const minX = Math.min(...group.flowNodes.map((n: Node) => n.position.x));
         const minY = Math.min(...group.flowNodes.map((n: Node) => n.position.y));

@@ -124,12 +124,21 @@ const edgeTypes = {
   bezier: CustomFlowchartEdge,
 };
 
+// Home grid lives at SURVEY_BASE ("/"); an opened survey at SURVEY_BASE + id ("/{id}").
+const SURVEY_BASE = import.meta.env.BASE_URL;
+const surveyIdFromPath = (): string | null => {
+  const path = window.location.pathname;
+  if (!path.startsWith(SURVEY_BASE)) return null;
+  const id = decodeURIComponent(path.slice(SURVEY_BASE.length)).replace(/\/$/, '');
+  return id && id !== 'index.html' ? id : null;
+};
+
 const FlowEditor: React.FC = () => {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition, fitView, setCenter, zoomIn, zoomOut, zoomTo } = useReactFlow();
   const updateNodeInternals = useUpdateNodeInternals();
 
-  const [activeView, setActiveView] = useState<'editor' | 'list' | 'groups'>('editor');
+  const [activeView, setActiveView] = useState<'editor' | 'list' | 'groups'>('list');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
   const [isSaveSelectionModalOpen, setIsSaveSelectionModalOpen] = useState(false);
@@ -732,7 +741,53 @@ const FlowEditor: React.FC = () => {
     [selectProjectById, clearHistory, setNodes, setEdges, fitView]
   );
 
-  // Create new blank flowchart
+  // Survey id from the address bar on first load, held until that survey is available.
+  const deepLinkId = useRef<string | null>(surveyIdFromPath());
+
+  // Open the deep-linked survey as soon as it is in the project list.
+  useEffect(() => {
+    const id = deepLinkId.current;
+    if (id && projects.some((p) => p.id === id)) {
+      deepLinkId.current = null;
+      handleSelectProject(id);
+    }
+  }, [projects, handleSelectProject]);
+
+  // First visit on this browser: the survey is not cached locally yet, so fetch it once.
+  useEffect(() => {
+    const id = deepLinkId.current;
+    if (!id || projects.some((p) => p.id === id)) return;
+    apiClient
+      .getProject(id)
+      .then((p) => setProjects((prev) => (prev.some((x) => x.id === p.id) ? prev : [p, ...prev])))
+      .catch(() => {
+        // Unknown id or offline: fall back to the home grid.
+        deepLinkId.current = null;
+        window.history.replaceState(null, '', SURVEY_BASE);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only for the initial address
+  }, []);
+
+  // Keep the address bar in step with what is open.
+  useEffect(() => {
+    if (deepLinkId.current) return;
+    const target =
+      activeView === 'editor' && activeProject ? SURVEY_BASE + encodeURIComponent(activeProject.id) : SURVEY_BASE;
+    if (window.location.pathname !== target) window.history.pushState(null, '', target);
+  }, [activeView, activeProject]);
+
+  // Browser back/forward.
+  useEffect(() => {
+    const onPopState = () => {
+      const id = surveyIdFromPath();
+      if (id && projects.some((p) => p.id === id)) handleSelectProject(id);
+      else setActiveView('list');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [projects, handleSelectProject]);
+
+  // Create new blank form
   const handleCreateNewProject = useCallback(
     (
       title: string,
@@ -1018,7 +1073,7 @@ const FlowEditor: React.FC = () => {
     };
   }, [handleWrapSelectionInFrame, isSpacePressed, zoomIn, zoomOut, zoomTo, fitView]);
 
-  // Selected entities across Flowchart Canvas
+  // Selected entities across Form Canvas
   const activeSelectedNode = useMemo(() => {
     return nodes.find((n) => n.id === selectedNodeId) || null;
   }, [nodes, selectedNodeId]);
@@ -1053,9 +1108,7 @@ const FlowEditor: React.FC = () => {
           ? 'trace-node-selected'
           : role === 'ancestor'
             ? 'trace-node-ancestor'
-            : role === 'descendant'
-              ? 'trace-node-descendant'
-              : 'trace-node-dimmed';
+            : 'trace-node-descendant';
 
       const existingClass = (node.className || '').trim();
       return {
@@ -1066,11 +1119,25 @@ const FlowEditor: React.FC = () => {
   }, [nodes, activeTrace]);
 
   // Derived display edges with traceRole without mutating base edges state
+  // Nodes rendered with EightWayHandles: their top-centre input is 'in'
+  const topInputNodeIds = useMemo(
+    () =>
+      new Set(
+        nodes
+          .filter((n) => ['question', 'groupJump', 'process', 'document'].includes(n.type || ''))
+          .map((n) => n.id)
+      ),
+    [nodes]
+  );
+
   const displayEdges = useMemo(() => {
     return edges.map((edge) => {
       const role = activeTrace ? getTraceEdgeRole(edge.id, activeTrace) : undefined;
       return {
         ...edge,
+        // Links without a target port (e.g. imported JSON) would land on the first port, the top-left
+        // corner, and zig-zag; aim them at the top centre so straight chains stay straight.
+        targetHandle: edge.targetHandle ?? (topInputNodeIds.has(edge.target) ? 'in' : edge.targetHandle),
         type: edge.type || 'surveyEdge',
         reconnectable: false,
         data: {
@@ -1079,7 +1146,7 @@ const FlowEditor: React.FC = () => {
         },
       };
     });
-  }, [edges, activeTrace]);
+  }, [edges, activeTrace, topInputNodeIds]);
 
   // Selection handlers: auto-open right inspector when an item is selected on Main Canvas
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
@@ -2301,7 +2368,7 @@ const FlowEditor: React.FC = () => {
     []
   );
 
-  // Click-to-add from Flowchart Symbols palette
+  // Click-to-add from Form Symbols palette
   const handleAddSymbol = useCallback(
     (nodeType: FlowNodeType, name: string, nameBn: string) => {
       if (nodeType === 'groupFrame') {
@@ -3079,9 +3146,9 @@ const FlowEditor: React.FC = () => {
     [nodes, setCenter]
   );
 
-  // Clear canvas handler: completely blank flowchart
+  // Clear canvas handler: completely blank form
   const handleClearCanvas = useCallback(() => {
-    if (window.confirm('Clear all symbols and connections from this flowchart canvas?')) {
+    if (window.confirm('Clear all symbols and connections from this form canvas?')) {
       recordSnapshot(nodes, edges, groupMeta);
       setNodes([]);
       setEdges([]);
@@ -3101,7 +3168,7 @@ const FlowEditor: React.FC = () => {
   const handleResetSample = useCallback(() => {
     if (
       window.confirm(
-        'Reset current flowchart to the default Sofol Dynamic KYC sample?'
+        'Reset current form to the default Sofol Dynamic KYC sample?'
       )
     ) {
       recordSnapshot(nodes, edges, groupMeta);
@@ -3120,39 +3187,107 @@ const FlowEditor: React.FC = () => {
     return compileFlowToSchema(nodes, edges, groupMeta);
   }, [nodes, edges, groupMeta]);
 
-  // Import JSON schema handler
-  const handleImportSchema = useCallback(
-    (schema: DynamicKycGroupResponse) => {
-      recordSnapshot(nodes, edges, groupMeta);
-      const parsed = parseSchemaToFlow(schema);
-      setNodes(parsed.nodes);
-      setEdges(parsed.edges);
-      setGroupMeta(parsed.meta);
-      setSelectedNodeId(null);
-      setSelectedEdgeId(null);
-      setActiveView('editor');
+  // Group Area that pasted JSON gets inserted into (import is only allowed while one is selected)
+  const importTargetGroup = useMemo(
+    () =>
+      nodes.find(
+        (n) => n.id === selectedNodeId && (n.type === 'groupFrame' || n.type === 'groupContainer')
+      ) || null,
+    [nodes, selectedNodeId]
+  );
 
-      if (activeProject) {
-        setProjects((prev) => {
-          const updated = prev.map((p) => {
-            if (p.id === activeProject.id) {
-              return {
-                ...p,
-                nodes: parsed.nodes,
-                edges: parsed.edges,
-                groupMeta: parsed.meta,
-                updatedAt: new Date().toISOString(),
-              };
-            }
-            return p;
-          });
-          return updated;
-        });
+  // Import JSON schema into the selected Group Area. Returns an error message instead of importing when it can't.
+  const handleImportSchema = useCallback(
+    (schema: DynamicKycGroupResponse): string | void => {
+      const frame = importTargetGroup;
+      if (!frame) return 'Select a Group Area on the canvas first.';
+
+      const parsed = parseSchemaToFlow(schema);
+      // Start/End belong to the whole form, which already has them
+      const imported = parsed.nodes.filter((n) => n.type !== 'start' && n.type !== 'end');
+      if (imported.length === 0) return 'No questions found in this JSON.';
+
+      const existingQids = new Set(
+        nodes.filter((n) => n.type === 'question').map((n) => String((n.data as any)?.question_id))
+      );
+      const clashes = imported
+        .filter((n) => n.type === 'question' && existingQids.has(String((n.data as any)?.question_id)))
+        .map((n) => (n.data as any).question_id);
+      if (clashes.length > 0) {
+        return clashes.length > 1
+          ? `Question IDs ${clashes.join(', ')} already exist on this form. Change them in the JSON and try again.`
+          : `Question ID ${clashes[0]} already exists on this form. Change it in the JSON and try again.`;
       }
 
-      setTimeout(() => fitView({ padding: 0.2, duration: 400 }), 150);
+      // Non-question node ids (jumps, decisions) may still collide with canvas ids; give those a fresh id
+      const takenIds = new Set(nodes.map((n) => n.id));
+      const stamp = Date.now();
+      const idMap = new Map<string, string>();
+      imported.forEach((n) => idMap.set(n.id, takenIds.has(n.id) ? `${n.id}-${stamp}` : n.id));
+
+      // Lay the imported block out inside the frame, below whatever it already holds
+      const { fX, fY, fW, fH } = getContainerBounds(frame);
+      const children = nodes.filter((n) => isNodeInContainer(n, frame, nodes));
+      const childrenBottom = Math.max(
+        ...children.map((n) => n.position.y + getNodeDimensions(n).height),
+        -Infinity
+      );
+      const originX = fX + GROUP_BORDER_INSET + 24;
+      const originY = children.length > 0 ? childrenBottom + 40 : fY + GROUP_HEADER_INSET + 24;
+      const minX = Math.min(...imported.map((n) => n.position.x));
+      const minY = Math.min(...imported.map((n) => n.position.y));
+      const groupNumber = (frame.data as any)?.numericGroupId;
+
+      const placed: Node[] = imported.map((n) => ({
+        ...n,
+        id: idMap.get(n.id)!,
+        position: { x: n.position.x - minX + originX, y: n.position.y - minY + originY },
+        selected: false,
+        data: { ...n.data, containerId: frame.id, ...(groupNumber ? { group: groupNumber } : {}) },
+      }));
+      const placedEdges = parsed.edges
+        .filter((e) => idMap.has(e.source) && idMap.has(e.target))
+        .map((e) => ({
+          ...e,
+          id: `${e.id}-${stamp}`,
+          source: idMap.get(e.source)!,
+          target: idMap.get(e.target)!,
+        }));
+
+      // Grow the frame so every inserted item sits inside its borders
+      const right = Math.max(...placed.map((n) => n.position.x + getNodeDimensions(n).width));
+      const bottom = Math.max(...placed.map((n) => n.position.y + getNodeDimensions(n).height));
+      const newW = Math.max(fW, right - fX + GROUP_BORDER_INSET + 24);
+      const newH = Math.max(fH, bottom - fY + GROUP_BORDER_INSET + 24);
+      const fData = frame.data as any;
+
+      recordSnapshot(nodes, edges, groupMeta);
+      setNodes((nds) =>
+        nds
+          .map((n) =>
+            n.id === frame.id
+              ? {
+                  ...n,
+                  width: newW,
+                  height: newH,
+                  style: { ...n.style, width: newW, height: newH },
+                  data: {
+                    ...n.data,
+                    expandedHeight: newH,
+                    questionIds: [...(fData?.questionIds || []), ...placed.map((p) => p.id)],
+                    questionCount: (fData?.questionIds?.length || 0) + placed.length,
+                  },
+                }
+              : n
+          )
+          .concat(placed)
+      );
+      setEdges((eds) => eds.concat(placedEdges));
+      setSelectedNodeId(null);
+      setSelectedEdgeId(null);
+      setTimeout(() => fitView({ nodes: [{ id: frame.id }], padding: 0.2, duration: 400 }), 150);
     },
-    [nodes, edges, groupMeta, recordSnapshot, setNodes, setEdges, fitView, activeProject, setProjects, setActiveView]
+    [importTargetGroup, nodes, edges, groupMeta, recordSnapshot, setNodes, setEdges, fitView]
   );
 
   /**
@@ -3229,9 +3364,9 @@ const FlowEditor: React.FC = () => {
             onNavigateToStudio={() => {
               if (projects.length === 0) {
                 handleCreateNewProject(
-                  'My Survey Flowchart',
+                  'My Survey Form',
                   '',
-                  'Dynamic KYC and field assessment survey flowchart',
+                  'Dynamic KYC and field assessment survey form',
                   1
                 );
                 return;
@@ -3242,7 +3377,7 @@ const FlowEditor: React.FC = () => {
               refreshGroups();
               setActiveView('groups');
             }}
-            activeProjectTitle={activeProject?.title || 'Survey Flowchart'}
+            activeProjectTitle={activeProject?.title || 'Survey Form'}
             theme={theme}
             resolvedTheme={resolvedTheme}
             onCycleTheme={cycleTheme}
@@ -3260,7 +3395,7 @@ const FlowEditor: React.FC = () => {
               refreshProjects();
               setActiveView('list');
             }}
-            activeProjectTitle={activeProject?.title || 'Survey Flowchart'}
+            activeProjectTitle={activeProject?.title || 'Survey Form'}
             theme={theme}
             resolvedTheme={resolvedTheme}
             onCycleTheme={cycleTheme}
@@ -3464,8 +3599,7 @@ const FlowEditor: React.FC = () => {
                         height: 16,
                       },
                     }}
-                    snapToGrid={true}
-                    snapGrid={[16, 16]}
+                    snapToGrid={false} // explicit: React Flow keeps a removed prop's old value until reload
                     onConnectStart={() => setIsConnecting(true)}
                     onConnectEnd={() => setIsConnecting(false)}
                     fitView
@@ -3602,6 +3736,7 @@ const FlowEditor: React.FC = () => {
         onClose={() => setIsJsonModalOpen(false)}
         schema={currentCompiledSchema}
         onImportSchema={handleImportSchema}
+        importTargetName={importTargetGroup ? String((importTargetGroup.data as any)?.title || 'selected group') : null}
       />
 
       <MobilePreviewModal

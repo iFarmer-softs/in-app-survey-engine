@@ -66,12 +66,12 @@ export const AdminLeftSidebar: React.FC<AdminLeftSidebarProps> = ({
         )}
       </div>
 
-      {/* Primary Action: Create New Flowchart */}
+      {/* Primary Action: Create New Form */}
       <div className="admin-sidebar-action-wrap">
         <button
           className="admin-create-flow-btn"
           onClick={onOpenCreateModal}
-          title="Create New Flowchart"
+          title="Create New Form"
         >
           <PlusCircle size={20} className="action-icon" />
           {isExpanded && <span className="action-label">Create New Flow</span>}
@@ -81,23 +81,23 @@ export const AdminLeftSidebar: React.FC<AdminLeftSidebarProps> = ({
       {/* Navigation Menu */}
       <nav className="admin-sidebar-nav">
         <div className="admin-nav-section-title">
-          {isExpanded ? 'FLOWCHART MENUS' : '•••'}
+          {isExpanded ? 'FORM MENUS' : '•••'}
         </div>
 
-        {/* Option 1: Flowchart Studio (Visual Editor) */}
+        {/* Option 1: Form Studio (Visual Editor) */}
         <button
           className={`admin-nav-item ${
             activeView === 'editor' ? 'is-active' : ''
           }`}
           onClick={() => onSelectView('editor')}
-          title="Flowchart Studio (Visual Editor)"
+          title="Form Studio (Visual Editor)"
         >
           <div className="nav-icon-wrap">
             <Workflow size={19} />
           </div>
           {isExpanded && (
             <div className="nav-label-group">
-              <span className="nav-title">Flowchart Studio</span>
+              <span className="nav-title">Form Studio</span>
               <span className="nav-sub">Canvas & Drag-Drop</span>
             </div>
           )}
@@ -106,20 +106,20 @@ export const AdminLeftSidebar: React.FC<AdminLeftSidebarProps> = ({
           )}
         </button>
 
-        {/* Option 2: List of Created Flowcharts */}
+        {/* Option 2: List of Created Forms */}
         <button
           className={`admin-nav-item ${
             activeView === 'list' ? 'is-active' : ''
           }`}
           onClick={() => onSelectView('list')}
-          title="List of Created Flowcharts"
+          title="List of Created Forms"
         >
           <div className="nav-icon-wrap">
             <FolderKanban size={19} />
           </div>
           {isExpanded && (
             <div className="nav-label-group">
-              <span className="nav-title">All Flowcharts</span>
+              <span className="nav-title">All Forms</span>
               <span className="nav-sub">Catalog & Revisions</span>
             </div>
           )}

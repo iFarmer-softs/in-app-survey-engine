@@ -427,7 +427,7 @@ export function isBinaryRedundantBranch(
 }
 
 /**
- * Validates a survey flowchart graph for completeness, logic loops, and schema integrity.
+ * Validates a survey form graph for completeness, logic loops, and schema integrity.
  */
 export function validateSurveyFlow(nodes: Node[], edges: Edge[]): FlowDiagnostic[] {
   const diagnostics: FlowDiagnostic[] = [];
@@ -436,7 +436,7 @@ export function validateSurveyFlow(nodes: Node[], edges: Edge[]): FlowDiagnostic
     diagnostics.push({
       id: 'empty-flow',
       type: 'info',
-      title: 'Empty Flowchart Canvas',
+      title: 'Empty Form Canvas',
       description: 'Add a Start node and your first question from the left sidebar to begin building.',
     });
     return diagnostics;

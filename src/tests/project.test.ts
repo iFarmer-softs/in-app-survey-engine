@@ -84,7 +84,7 @@ console.log('   ✅ Schema compiler parsed and compiled sample schema successful
 console.log('\n2️⃣  Testing Flow Validator: Graph Diagnostics & Redundancy Detection...');
 const diagnostics = validateSurveyFlow(parsedFlow.nodes, parsedFlow.edges);
 const errorCount = diagnostics.filter((d) => d.type === 'error').length;
-assert.strictEqual(errorCount, 0, 'Initial sample flowchart should have 0 validation errors');
+assert.strictEqual(errorCount, 0, 'Initial sample form should have 0 validation errors');
 
 // Test Binary Redundant Branch Detection
 const sourceQuestionNode = {
@@ -201,7 +201,9 @@ const q237 = compiledCattle.data.find((q) => q.question_id === 237)!;
 
 assert.strictEqual(q235.depends_on, null, 'Root question 235 must not have depends_on');
 assert.deepStrictEqual(q235001.depends_on, [235], 'Conditional question 235001 must depend on 235');
-assert.strictEqual(q237.depends_on, null, 'Unconditional question 237 must not have false depends_on');
+// Imported links act like drawn lines: 237 appears once 235 has any answer
+assert.deepStrictEqual(q237.depends_on, [235], 'Chained question 237 must depend on 235');
+assert.deepStrictEqual((q237.validation as any)['235'].validation, { '': true }, '237 needs any answer to 235');
 
 const val235 = q235001.validation!['235'];
 assert.strictEqual(val235.validation_type, 'match');
@@ -616,7 +618,7 @@ const resolvedFallback = allFrames.length === 1 ? allFrames[0] : null;
 assert.ok(resolvedFallback, 'Single frame on workbench is resolved as fallback target frame');
 assert.strictEqual(resolvedFallback?.id, 'frame-test-1');
 
-// 9F. Dropping Flowchart Symbols (Start, Decision, Process, Document, Jump, End)
+// 9F. Dropping Form Symbols (Start, Decision, Process, Document, Jump, End)
 const flowchartSymbolsToTest: Array<{ nodeType: string; name: string }> = [
   { nodeType: 'start', name: 'Start Terminator' },
   { nodeType: 'decision', name: 'Condition Rule' },
@@ -809,8 +811,8 @@ assert.strictEqual(qNodesCount, 3, 'Round-trip must reconstruct all 3 question n
 
 console.log('   ✅ JSON schema compiled with 100% structural accuracy, foreign group tags, and roundtrip fidelity.');
 
-// 11. Complete Flowchart Symbol Deployment from Workshop to Main Canvas
-console.log('\n1️⃣1️⃣ Testing Complete Flowchart Symbol Deployment (Questions, Decisions, Process, Terminals)...');
+// 11. Complete Form Symbol Deployment from Workshop to Main Canvas
+console.log('\n1️⃣1️⃣ Testing Complete Form Symbol Deployment (Questions, Decisions, Process, Terminals)...');
 
 const mockWorkshopGraph: { nodes: any[]; edges: any[] } = {
   nodes: [
@@ -939,7 +941,7 @@ childSymbols.forEach((sym) => {
 console.log('   ✅ All 7 symbol types and their connecting edges deployed successfully with container bindings.');
 
 // 12. Version Control System Tests
-console.log('\n1️⃣2️⃣ Testing Flowchart Version Control Engine: SemVer Bumps, Snapshots, Rollback & Diffing...');
+console.log('\n1️⃣2️⃣ Testing Form Version Control Engine: SemVer Bumps, Snapshots, Rollback & Diffing...');
 
 // A. SemVer calculations
 assert.strictEqual(getNextVersion('1.0.0', 'patch'), '1.0.1', 'Patch bump on 1.0.0 should yield 1.0.1');
@@ -1356,14 +1358,14 @@ assert.strictEqual(getTraceNodeRole('q-2', 'question', traceQ3), 'ancestor');
 assert.strictEqual(getTraceNodeRole('q-4', 'question', traceQ3), 'descendant');
 assert.strictEqual(getTraceNodeRole('q-5', 'question', traceQ3), 'descendant');
 assert.strictEqual(getTraceNodeRole('q-6', 'question', traceQ3), 'descendant');
-assert.strictEqual(getTraceNodeRole('q-7', 'question', traceQ3), 'dimmed', 'Isolated node Q7 must be dimmed');
+assert.strictEqual(getTraceNodeRole('q-7', 'question', traceQ3), 'normal', 'Unrelated node Q7 is left as is');
 assert.strictEqual(getTraceNodeRole('frame-1', 'groupFrame', traceQ3), 'normal', 'Group frame container remains normal for context');
 
 assert.strictEqual(getTraceEdgeRole('e-1-2', traceQ3), 'upstream');
 assert.strictEqual(getTraceEdgeRole('e-2-3', traceQ3), 'upstream');
 assert.strictEqual(getTraceEdgeRole('e-3-4', traceQ3), 'downstream');
 assert.strictEqual(getTraceEdgeRole('e-4-5', traceQ3), 'downstream');
-assert.strictEqual(getTraceEdgeRole('e-unrelated', traceQ3), 'dimmed');
+assert.strictEqual(getTraceEdgeRole('e-unrelated', traceQ3), 'normal');
 
 // 16C: Root Node Trace (Q1 has no ancestors)
 const traceQ1 = calculateDependencyTrace(traceNodes, traceEdges, 'q-1');
@@ -2294,7 +2296,7 @@ const projService = new ProjectsService(testStorage, mockDbService as any);
 const createdProj = await projService.create({
   title: 'NestJS Test Survey Flow',
   titleBn: 'নেস্ট জেএস টেস্ট জরিপ',
-  description: 'Automated test flowchart managed by NestJS backend.',
+  description: 'Automated test form managed by NestJS backend.',
   totalGroups: 2,
 });
 assert.strictEqual(createdProj.title, 'NestJS Test Survey Flow');
@@ -4052,7 +4054,7 @@ const initialQuestion: any = {
   data: { question_id: 101, group: 1, containerId: 'frame-grp-1' },
 };
 
-// Flowchart decision symbol inside Group 1
+// Form decision symbol inside Group 1
 const initialDecision: any = {
   id: 'decision-test-1',
   type: 'decision',
@@ -4060,7 +4062,7 @@ const initialDecision: any = {
   data: { label: 'Decision 1', group: 1, containerId: 'frame-grp-1' },
 };
 
-// Flowchart process symbol inside Group 1
+// Form process symbol inside Group 1
 const initialProcess: any = {
   id: 'process-test-1',
   type: 'process',
@@ -4396,14 +4398,14 @@ interface TooltipConfig {
 
 const headerTooltips: Record<string, TooltipConfig> = {
   back: {
-    tooltip: 'Back to All Flowcharts',
+    tooltip: 'Back to All Forms',
     pos: 'bottom-right',
-    ariaLabel: 'Back to All Flowcharts',
+    ariaLabel: 'Back to All Forms',
   },
   version: {
-    tooltip: 'Flowchart Releases & History',
+    tooltip: 'Form Releases & History',
     pos: 'bottom-right',
-    ariaLabel: 'Flowchart Releases & History',
+    ariaLabel: 'Form Releases & History',
   },
   addQuestions: {
     tooltip: 'Add Questions & Elements (Q)',
@@ -4486,9 +4488,9 @@ const bottomDockTooltips: Record<string, TooltipConfig> = {
     ariaLabel: 'Toggle Theme',
   },
   save: {
-    tooltip: 'Save Flowchart (Ctrl+S)',
+    tooltip: 'Save Form (Ctrl+S)',
     pos: 'top',
-    ariaLabel: 'Save Flowchart',
+    ariaLabel: 'Save Form',
     shortcut: 'Ctrl+S',
   },
   mobilePreview: {
@@ -4574,85 +4576,6 @@ assert.ok(dockKeys.includes('generateJson'), 'Generate JSON must be merged into 
 assert.ok(dockKeys.includes('theme'), 'Theme switcher must be merged into bottom dock');
 
 console.log('   ✅ Merged Floating Bar Architecture: Top-Right merged into Bottom Dock with 100% precision.');
-
-// 45. Testing Hamburger Menu Hover-Reveal Engine in Bottom Floating Dock
-console.log('\n4️⃣5️⃣ Testing Hamburger Menu Hover-Reveal Engine in Bottom Floating Dock...');
-
-interface HamburgerMenuState {
-  isHovered: boolean;
-  isMenuOpen: boolean;
-}
-
-function computeActionIconsVisibility(state: HamburgerMenuState): boolean {
-  return state.isHovered || state.isMenuOpen;
-}
-
-// 45A: Default state: 4 action icons are hidden
-let menuState: HamburgerMenuState = { isHovered: false, isMenuOpen: false };
-assert.strictEqual(
-  computeActionIconsVisibility(menuState),
-  false,
-  'Last four icons must be hidden by default'
-);
-
-// 45B: Hover over hamburger menu: 4 action icons are revealed
-menuState.isHovered = true;
-assert.strictEqual(
-  computeActionIconsVisibility(menuState),
-  true,
-  'Hovering on the hamburger menu must reveal the last four action icons'
-);
-
-// Mouse leaves: hidden again
-menuState.isHovered = false;
-assert.strictEqual(
-  computeActionIconsVisibility(menuState),
-  false,
-  'Leaving hover must hide the last four action icons'
-);
-
-// 45C: Click toggle & outside click closure
-menuState.isMenuOpen = true; // User clicks hamburger
-assert.strictEqual(
-  computeActionIconsVisibility(menuState),
-  true,
-  'Clicking hamburger must open and keep action icons visible'
-);
-
-// Outside click closes menu
-function handleDocClickOutside(targetInsideMenu: boolean) {
-  if (!targetInsideMenu && menuState.isMenuOpen) {
-    menuState.isMenuOpen = false;
-  }
-}
-handleDocClickOutside(false);
-assert.strictEqual(
-  menuState.isMenuOpen,
-  false,
-  'Outside click must close the hamburger menu'
-);
-assert.strictEqual(
-  computeActionIconsVisibility(menuState),
-  false,
-  'Action icons must return to hidden state after outside click'
-);
-
-// 45D: Verify all 4 action icons are encapsulated inside the hamburger menu
-const hamburgerActions = ['theme', 'save', 'mobilePreview', 'generateJson'];
-assert.strictEqual(hamburgerActions.length, 4, 'Exactly 4 action icons are managed by the hamburger menu');
-hamburgerActions.forEach((actionKey) => {
-  assert.ok(
-    bottomDockTooltips[actionKey],
-    `Action '${actionKey}' must be present in the hamburger menu popover with tooltip`
-  );
-  assert.strictEqual(
-    bottomDockTooltips[actionKey].pos,
-    'top',
-    `Action '${actionKey}' tooltip must point upward above the popover`
-  );
-});
-
-console.log('   ✅ Hamburger Menu Hover-Reveal Engine operating with 100% precision.');
 
 // 46. Group Border-Hover Resizing & Elimination of Visible Handle Nodes
 console.log('4️⃣6️⃣ Testing Group Border-Hover Resizing & Node-Free Minimalist Frame Engine...');
@@ -6588,7 +6511,7 @@ assert.strictEqual(
   'Align Vertical option must be removed from Header'
 );
 assert.strictEqual(
-  updatedHeaderSource.includes('Load Sample KYC Flowchart'),
+  updatedHeaderSource.includes('Load Sample KYC Form'),
   false,
   'Load Sample KYC option must be removed from Header'
 );
@@ -7247,14 +7170,14 @@ assert.ok(
   'Decision branch handles must stay visible as on-node paired branches'
 );
 
-// 70B: Orthogonal/Smooth-step edges with snap-to-grid on ReactFlow
+// 70B: Orthogonal/Smooth-step edges; free (non-snapping) drag on ReactFlow
 assert.ok(
   appSource70.includes("type: 'surveyEdge'"),
   'App.tsx must use surveyEdge (orthogonal/smooth-step routing) as defaultEdgeOptions type'
 );
 assert.ok(
-  appSource70.includes('snapToGrid={true}') && appSource70.includes('snapGrid={[16, 16]}'),
-  'App.tsx must enable snapToGrid with 16x16 grid spacing'
+  appSource70.includes('snapToGrid={false}'),
+  'Nodes and groups drag freely pixel by pixel (no grid snap)'
 );
 
 // 70C: Full upstream and downstream path highlighting on node selection
@@ -7280,7 +7203,7 @@ assert.ok(traceForQ2, 'calculateDependencyTrace must return trace result for Q2'
 assert.strictEqual(getTraceNodeRole('q-2', 'question', traceForQ2), 'selected');
 assert.strictEqual(getTraceNodeRole('q-1', 'question', traceForQ2), 'ancestor');
 assert.strictEqual(getTraceNodeRole('q-3', 'question', traceForQ2), 'descendant');
-assert.strictEqual(getTraceNodeRole('q-other', 'question', traceForQ2), 'dimmed');
+assert.strictEqual(getTraceNodeRole('q-other', 'question', traceForQ2), 'normal');
 assert.strictEqual(getTraceEdgeRole('e-1-2', traceForQ2), 'upstream');
 assert.strictEqual(getTraceEdgeRole('e-2-3', traceForQ2), 'downstream');
 
@@ -8193,6 +8116,14 @@ assert.strictEqual(neededHeight78, 526, 'neededHeight must expand from 480 to 52
 assert.strictEqual(posX78, 195, 'decision node posX must be centered at 100 + (440 - 250) / 2 = 195');
 
 console.log('   ✅ Group Frame Auto-Adjustment on Decision Symbol Drag-and-Drop & Click-to-Add validated with 100% precision.');
+
+// Condition "equals" is exact (it used to pass on substrings, acting like "contains")
+import { answerEquals } from '../components/modals/MobilePreviewModal';
+assert.strictEqual(answerEquals('Yes', 'yes'), true);
+assert.strictEqual(answerEquals('Yes please', 'Yes'), false);
+assert.strictEqual(answerEquals('Ye', 'Yes'), false);
+assert.strictEqual(answerEquals('Rice, Wheat', 'Wheat'), true, 'multi-select equals any chosen option');
+assert.strictEqual(answerEquals('Rice, Wheat', 'Whe'), false);
 
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY! (78/78 test suites passed)\n');
 

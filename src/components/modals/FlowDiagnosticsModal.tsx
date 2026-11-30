@@ -33,7 +33,7 @@ export const FlowDiagnosticsModal: React.FC<FlowDiagnosticsModalProps> = ({
       onClose={onClose}
       className="diagnostics-modal"
       icon={<Workflow size={20} className="text-emerald" />}
-      title="Flowchart Health & Validation"
+      title="Form Health & Validation"
       subtitle="Real-time checks for schema compliance, connectivity, and mobile compatibility"
     >
       {/* Status Summary Banner */}
@@ -41,7 +41,7 @@ export const FlowDiagnosticsModal: React.FC<FlowDiagnosticsModalProps> = ({
         {errorCount === 0 && warningCount === 0 ? (
           <div className="diagnostics-status-pill status-healthy">
             <CheckCircle2 size={16} />
-            <span>Flowchart is healthy & ready for export (0 errors)</span>
+            <span>Form is healthy & ready for export (0 errors)</span>
           </div>
         ) : (
           <div className="diagnostics-counts-row">

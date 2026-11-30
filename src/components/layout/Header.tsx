@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React from 'react';
 import {
   ArrowLeft,
   Undo2,
@@ -7,7 +7,6 @@ import {
   Trash2,
   Plus,
   Layers,
-  Menu,
   Split,
 } from 'lucide-react';
 import type { GroupMeta } from '../../utils/schemaCompiler';
@@ -132,74 +131,6 @@ export const Header: React.FC<HeaderProps> = ({
   resolvedTheme: _resolvedTheme = 'dark',
   onCycleTheme: _onCycleTheme,
 }) => {
-  const [isHovered, setIsHovered] = useState(false);
-  const [isPinned, setIsPinned] = useState(false);
-
-  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const handleMouseEnter = () => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-      hoverTimeoutRef.current = null;
-    }
-    setIsHovered(true);
-  };
-
-  const handleMouseLeave = () => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-    }
-    hoverTimeoutRef.current = setTimeout(() => {
-      setIsHovered(false);
-    }, 280);
-  };
-
-  const handleTogglePin = () => {
-    setIsPinned((prev) => {
-      const next = !prev;
-      if (!next) {
-        setIsHovered(false);
-      }
-      return next;
-    });
-  };
-
-  // Close menus on outside click
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        target.closest(
-          '.header-center-dock .figma-hamburger-btn, .header-center-dock .figma-dock-action'
-        )
-      ) {
-        return;
-      }
-      setIsPinned(false);
-      setIsHovered(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
-  // Global shortcut: Esc closes dropdown menus
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsPinned(false);
-        setIsHovered(false);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  const isExpanded = isHovered || isPinned;
-
   const onDragStartQuestion = (event: React.DragEvent) => {
     const payload = JSON.stringify({
       nodeType: 'question',
@@ -254,9 +185,9 @@ export const Header: React.FC<HeaderProps> = ({
           type="button"
           className="header-icon-btn header-back-list-btn header-floating-back"
           onClick={onBackToList}
-          data-tooltip="Back to All Flowcharts"
+          data-tooltip="Back to All Forms"
           data-tooltip-pos="bottom-right"
-          aria-label="Back to All Flowcharts"
+          aria-label="Back to All Forms"
         >
           <ArrowLeft size={16} />
         </button>
@@ -376,32 +307,14 @@ export const Header: React.FC<HeaderProps> = ({
 
         <div className="header-dock-divider" />
 
-        {/* Hamburger Menu Trigger Icon */}
-        <button
-          type="button"
-          className={`figma-action-btn figma-hamburger-btn ${isExpanded ? 'is-active' : ''}`}
-          onClick={handleTogglePin}
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-          data-tooltip={isExpanded ? 'Collapse Actions' : 'Expand Actions'}
-          data-tooltip-pos="bottom"
-          aria-label="Actions Menu"
-        >
-          <Menu size={16} />
-        </button>
-
         {/* 1. Question Group Library */}
         <button
           type="button"
-          className={`figma-action-btn figma-dock-action ${isExpanded ? 'is-expanded' : 'is-collapsed'}`}
+          className={`figma-action-btn figma-dock-action is-expanded`}
           onClick={onNavigateToGroups}
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
           data-tooltip="Question Groups Library"
           data-tooltip-pos="bottom"
           aria-label="Question Groups Library"
-          tabIndex={isExpanded ? 0 : -1}
-          aria-hidden={!isExpanded}
         >
           <Layers size={15} />
           {groups.length > 0 && <span className="header-dot-indicator" />}
@@ -410,15 +323,11 @@ export const Header: React.FC<HeaderProps> = ({
         {/* 2. Clear Canvas Icon */}
         <button
           type="button"
-          className={`figma-action-btn figma-dock-action tools-menu-item item-danger ${isExpanded ? 'is-expanded' : 'is-collapsed'}`}
+          className={`figma-action-btn figma-dock-action tools-menu-item item-danger is-expanded`}
           onClick={() => onClearCanvas?.()}
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
           data-tooltip="Clear Canvas (Blank)"
           data-tooltip-pos="bottom"
           aria-label="Clear Canvas (Blank)"
-          tabIndex={isExpanded ? 0 : -1}
-          aria-hidden={!isExpanded}
         >
           <Trash2 size={15} />
         </button>

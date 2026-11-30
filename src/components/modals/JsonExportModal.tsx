@@ -15,7 +15,10 @@ interface JsonExportModalProps {
   isOpen: boolean;
   onClose: () => void;
   schema: DynamicKycGroupResponse;
-  onImportSchema: (schema: DynamicKycGroupResponse) => void;
+  /** Returns an error message when the import can't be applied. */
+  onImportSchema: (schema: DynamicKycGroupResponse) => string | void;
+  /** Name of the selected Group Area; import is disabled while none is selected. */
+  importTargetName: string | null;
 }
 
 export const JsonExportModal: React.FC<JsonExportModalProps> = ({
@@ -23,6 +26,7 @@ export const JsonExportModal: React.FC<JsonExportModalProps> = ({
   onClose,
   schema,
   onImportSchema,
+  importTargetName,
 }) => {
   const [activeTab, setActiveTab] = useState<'export' | 'import'>('export');
   const [copied, setCopied] = useState(false);
@@ -108,7 +112,11 @@ export const JsonExportModal: React.FC<JsonExportModalProps> = ({
         data: questionsArray,
       };
 
-      onImportSchema(normalized);
+      const error = onImportSchema(normalized);
+      if (error) {
+        setImportError(error);
+        return;
+      }
       onClose();
     } catch (err: any) {
       setImportError(err.message || 'Failed to parse JSON schema. Please verify syntax.');
@@ -151,7 +159,11 @@ export const JsonExportModal: React.FC<JsonExportModalProps> = ({
         ) : (
           <div className="import-wrapper">
             <p className="import-description">
-              Paste any Sofol Credit Score / Dynamic KYC group JSON below. The tool will parse it and generate the visual flow chart automatically!
+              {importTargetName ? (
+                <>Paste a Dynamic KYC group JSON below. Its questions will be added to <strong>{importTargetName}</strong>.</>
+              ) : (
+                <>Select a Group Area on the canvas first. Imported questions are added to the selected group.</>
+              )}
             </p>
             <textarea
               className="import-textarea"
@@ -196,10 +208,11 @@ export const JsonExportModal: React.FC<JsonExportModalProps> = ({
             <button
               className="btn btn-primary"
               onClick={handleImport}
-              disabled={!importText.trim()}
+              disabled={!importText.trim() || !importTargetName}
+              title={importTargetName ? undefined : 'Select a Group Area on the canvas first'}
             >
               <Upload size={14} />
-              <span>Parse & Visualize Flow</span>
+              <span>{importTargetName ? `Add to ${importTargetName}` : 'Select a Group Area first'}</span>
             </button>
           </div>
         )}

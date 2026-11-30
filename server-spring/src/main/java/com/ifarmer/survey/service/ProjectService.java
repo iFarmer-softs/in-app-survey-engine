@@ -250,7 +250,7 @@ public class ProjectService {
         version.setDescription(req.description() != null ? req.description() : "");
         version.setStatus(isPublished ? "published" : "draft");
         version.setCreatedAt(now);
-        version.setCreatedBy(req.createdBy() != null ? req.createdBy() : "Flowchart Author");
+        version.setCreatedBy(req.createdBy() != null ? req.createdBy() : "Form Author");
         version.setNodeCount(currentNodes != null ? currentNodes.size() : 0);
         version.setEdgeCount(currentEdges != null ? currentEdges.size() : 0);
         version.setQuestionCount(countQuestions(currentNodes));

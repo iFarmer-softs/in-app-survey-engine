@@ -259,6 +259,13 @@ function normalizeSchema(schema: any): NormalizedSurvey {
   };
 }
 
+/** Exact, case-insensitive equality; a multi-select answer ("A, B") equals a value if any chosen option does. */
+export function answerEquals(answer: string, target: string): boolean {
+  const t = String(target).trim().toLowerCase();
+  const a = answer.trim().toLowerCase();
+  return a === t || a.split(',').some((part) => part.trim() === t);
+}
+
 /**
  * Evaluates whether a group jump trigger condition is satisfied by the user's answer.
  * Supports match, not_match, else, greater, less, greater_or_equal, less_or_equal.
@@ -295,22 +302,24 @@ function evaluateJumpTrigger(j: any, ans: string): boolean {
     return !isNaN(num) && !isNaN(threshold) && num <= threshold;
   }
 
+  if (trigType === 'contains') return lowerAns.includes(lowerTrig);
+
   if (trigType === 'not_match' || j.source_handle === 'else' || trigType === 'else') {
     if (!trig || trig === 'else') return true;
     const opts = trig.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
     if (opts.length > 1) {
-      return !opts.some((o) => lowerAns === o || lowerAns.includes(o));
+      return !opts.some((o) => answerEquals(trimmedAns, o));
     }
-    return lowerAns !== lowerTrig && !lowerAns.includes(lowerTrig);
+    return !answerEquals(trimmedAns, trig);
   }
 
   // Default 'match'
   if (!trig) return true;
   const opts = trig.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
   if (opts.length > 0) {
-    return opts.some((o) => lowerAns === o || lowerAns.includes(o) || o.includes(lowerAns));
+    return opts.some((o) => answerEquals(trimmedAns, o));
   }
-  return lowerAns === lowerTrig || lowerAns.includes(lowerTrig) || lowerTrig.includes(lowerAns);
+  return answerEquals(trimmedAns, trig);
 }
 
 /**
@@ -348,12 +357,9 @@ function evaluateRule(ruleConfig: any, parentAnswer: string): boolean {
     }
     if (s.startsWith('!=') || s.startsWith('NOT ')) {
       const target = s.replace(/^!=\s*|^NOT\s*/i, '').trim().toLowerCase();
-      return trimmedParent.toLowerCase() !== target;
+      return !answerEquals(trimmedParent, target);
     }
-    return (
-      trimmedParent.toLowerCase() === s.toLowerCase() ||
-      trimmedParent.toLowerCase().includes(s.toLowerCase())
-    );
+    return answerEquals(trimmedParent, s);
   }
 
   const vType = ruleConfig.validation_type || 'match';
@@ -383,9 +389,11 @@ function evaluateRule(ruleConfig: any, parentAnswer: string): boolean {
   }
 
   if (vType === 'not_match') {
-    const trig = String(ruleConfig.validation || '').trim().toLowerCase();
-    const lowerParent = trimmedParent.toLowerCase();
-    return lowerParent !== trig && !lowerParent.includes(trig);
+    return !answerEquals(trimmedParent, String(ruleConfig.validation || ''));
+  }
+
+  if (vType === 'contains') {
+    return trimmedParent.toLowerCase().includes(String(ruleConfig.validation || '').trim().toLowerCase());
   }
 
   // match type
@@ -403,47 +411,25 @@ function evaluateRule(ruleConfig: any, parentAnswer: string): boolean {
 
     // If pure negation/else (e.g. { "Yes": false } without truthy keys):
     if (truthyKeys.length === 0 && falsyKeys.length > 0) {
-      return !falsyKeys.some((k) => {
-        const lowerKey = k.toLowerCase();
-        const lowerParent = trimmedParent.toLowerCase();
-        return lowerParent === lowerKey || lowerParent.includes(lowerKey);
-      });
+      return !falsyKeys.some((k) => answerEquals(trimmedParent, k));
     }
 
     if (truthyKeys.length === 0) return false;
     if (truthyKeys.includes('')) return true; // Wildcard non-empty match
 
     // Match if trimmedParent matches any truthy key and does not match explicit falsy key
-    const matchesTruthy = truthyKeys.some((k) => {
-      const lowerKey = k.toLowerCase();
-      const lowerParent = trimmedParent.toLowerCase();
-      return (
-        lowerParent === lowerKey ||
-        lowerParent.includes(lowerKey) ||
-        lowerKey.includes(lowerParent)
-      );
-    });
+    const matchesTruthy = truthyKeys.some((k) => answerEquals(trimmedParent, k));
 
     if (!matchesTruthy) return false;
 
     // Reject if matches any explicit falsy key
-    const matchesFalsy = falsyKeys.some((k) => {
-      const lowerKey = k.toLowerCase();
-      const lowerParent = trimmedParent.toLowerCase();
-      return lowerParent === lowerKey;
-    });
+    const matchesFalsy = falsyKeys.some((k) => answerEquals(trimmedParent, k));
 
     return !matchesFalsy;
   }
 
   if (Array.isArray(targetVal)) {
-    return targetVal.some((item) => {
-      const s = String(item).trim().toLowerCase();
-      return (
-        trimmedParent.toLowerCase() === s ||
-        trimmedParent.toLowerCase().includes(s)
-      );
-    });
+    return targetVal.some((item) => answerEquals(trimmedParent, String(item)));
   }
 
   const strTarget = String(targetVal).trim();
@@ -469,10 +455,7 @@ function evaluateRule(ruleConfig: any, parentAnswer: string): boolean {
     return !isNaN(numVal) && numVal < threshold;
   }
 
-  return (
-    trimmedParent.toLowerCase() === strTarget.toLowerCase() ||
-    trimmedParent.toLowerCase().includes(strTarget.toLowerCase())
-  );
+  return answerEquals(trimmedParent, strTarget);
 }
 
 export const MobilePreviewModal: React.FC<MobilePreviewModalProps> = ({

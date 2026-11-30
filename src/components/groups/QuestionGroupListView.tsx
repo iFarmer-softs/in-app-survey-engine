@@ -128,7 +128,7 @@ export const QuestionGroupListView: React.FC<QuestionGroupListViewProps> = ({
           </div>
           <h1 className="dashboard-main-title">Question Groups Library</h1>
           <p className="dashboard-subtitle">
-            Modular bundles of standardized survey questions that can be dropped into any flowchart on demand.
+            Modular bundles of standardized survey questions that can be dropped into any form on demand.
           </p>
         </div>
 
@@ -156,7 +156,7 @@ export const QuestionGroupListView: React.FC<QuestionGroupListViewProps> = ({
                 }}
               >
                 <FolderKanban size={14} />
-                <span>Flowcharts</span>
+                <span>Forms</span>
               </button>
             )}
             <button
@@ -186,11 +186,11 @@ export const QuestionGroupListView: React.FC<QuestionGroupListViewProps> = ({
               type="button"
               className="btn btn-secondary"
               onClick={onNavigateToStudio}
-              title={`Open Flowchart Studio (${activeProjectTitle || 'Current Project'})`}
+              title={`Open Form Studio (${activeProjectTitle || 'Current Project'})`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
               <Workflow size={15} />
-              <span>Flowchart Studio →</span>
+              <span>Form Studio →</span>
             </button>
           )}
 
@@ -231,7 +231,7 @@ export const QuestionGroupListView: React.FC<QuestionGroupListViewProps> = ({
           <button
             className="btn btn-primary create-hero-btn"
             onClick={onCreateGroupInStudio}
-            title="Visually design questions using the Flowchart Studio canvas"
+            title="Visually design questions using the Form Studio canvas"
           >
             <PlusCircle size={18} />
             <span>Design New Group</span>
@@ -428,17 +428,17 @@ export const QuestionGroupListView: React.FC<QuestionGroupListViewProps> = ({
                   <button
                     className="btn btn-primary btn-insert-flow"
                     onClick={() => onInsertGroupIntoCanvas(group)}
-                    title="Insert this question group into active flowchart"
+                    title="Insert this question group into active form"
                   >
                     <Workflow size={14} />
-                    <span>Insert into Flowchart</span>
+                    <span>Insert into Form</span>
                   </button>
 
                   <div className="group-card-icon-actions">
                     <button
                       className="btn-card-action"
                       onClick={() => onEditGroupInStudio(group)}
-                      title="Edit Group in Flowchart Studio"
+                      title="Edit Group in Form Studio"
                     >
                       <SquarePen size={15} />
                     </button>

@@ -243,7 +243,7 @@ export const LeftSidebar: React.FC = () => {
           <Layers size={18} className="sidebar-title-icon text-emerald" />
           <h2 className="sidebar-title">Components</h2>
         </div>
-        <p className="sidebar-subtitle">Drag flowchart symbols & widgets onto the canvas</p>
+        <p className="sidebar-subtitle">Drag symbols & widgets onto the canvas</p>
       </div>
 
       {/* Search Input */}
@@ -270,7 +270,7 @@ export const LeftSidebar: React.FC = () => {
           className={`tab-btn ${activeTab === 'flowchart' ? 'is-active' : ''}`}
           onClick={() => setActiveTab('flowchart')}
         >
-          Flowchart
+          Logic
         </button>
         <button
           className={`tab-btn ${activeTab === 'widgets' ? 'is-active' : ''}`}
@@ -285,7 +285,7 @@ export const LeftSidebar: React.FC = () => {
         {/* Flowchart Symbols Section */}
         {flowchartItems.length > 0 && (
           <div className="palette-section">
-            <h3 className="section-title">Flowchart Symbols</h3>
+            <h3 className="section-title">Logic Symbols</h3>
             <div className="palette-grid">
               {flowchartItems.map((item) => (
                 <div

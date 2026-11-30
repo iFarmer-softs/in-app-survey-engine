@@ -64,7 +64,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
       groupId: groupId && groupId > 0 ? groupId : 1,
       name: name.trim(),
       nameBn: nameBn.trim() || name.trim(),
-      description: description.trim() || 'Reusable group designed visually in Flowchart Studio.',
+      description: description.trim() || 'Reusable group designed visually in Form Studio.',
       category,
       color,
       initialQuestionCount,
@@ -95,7 +95,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
         </div>
       }
       title="Create Question Group"
-      subtitle="Set up group details before visually designing the questions in Flowchart Studio"
+      subtitle="Set up group details before visually designing the questions in Form Studio"
     >
       <form onSubmit={handleSubmit} className="modal-body-form">
         <div className="form-group">

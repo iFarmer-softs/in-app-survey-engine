@@ -57,7 +57,7 @@ public class DatabaseSeeder implements ApplicationRunner {
             return;
         }
 
-        log.info("Seeding initial blank flowchart survey project...");
+        log.info("Seeding initial blank survey form...");
         Instant now = Instant.now();
         String projId = "proj-blank-survey";
 
@@ -90,9 +90,9 @@ public class DatabaseSeeder implements ApplicationRunner {
 
         ProjectEntity project = new ProjectEntity();
         project.setId(projId);
-        project.setTitle("New Survey Flowchart");
-        project.setTitleBn("নতুন জরিপ ফ্লোচার্ট");
-        project.setDescription("Blank flowchart canvas ready for survey creation.");
+        project.setTitle("New Survey Form");
+        project.setTitleBn("নতুন জরিপ ফর্ম");
+        project.setDescription("Blank form canvas ready for survey creation.");
         project.setStatus("draft");
         project.setCurrentVersion("0.1.0");
         project.setCreatedAt(now);

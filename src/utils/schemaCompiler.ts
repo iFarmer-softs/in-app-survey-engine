@@ -940,7 +940,8 @@ export function parseSchemaToFlow(schema: DynamicKycGroupResponse | any[] | any)
     });
   }
 
-  // 4. Connect sequential root flow between independent questions
+  // 4. Chain independent questions: like a drawn line, each link is an "any answer" condition,
+  // so the next question appears once the previous one is answered (exports as validation { "": true }).
   for (let i = 0; i < rootQuestionIds.length - 1; i++) {
     edges.push({
       id: `e-seq-${rootQuestionIds[i]}-${rootQuestionIds[i + 1]}`,
@@ -948,13 +949,15 @@ export function parseSchemaToFlow(schema: DynamicKycGroupResponse | any[] | any)
       sourceHandle: 'default-next',
       target: rootQuestionIds[i + 1],
       type: 'surveyEdge',
-      style: { stroke: '#475569', strokeWidth: 1.5 },
+      animated: true,
+      style: { stroke: '#8b5cf6', strokeWidth: 2 },
       markerEnd: {
         type: MarkerType.ArrowClosed,
         width: 16,
         height: 16,
-        color: '#475569',
+        color: '#8b5cf6',
       },
+      data: { validationType: 'match', triggerValue: '' },
     });
   }
 

@@ -555,14 +555,14 @@ export class CompilerService {
 
     const startNodes = nodes.filter((n) => n.type === 'start');
     if (startNodes.length === 0) {
-      warnings.push('No Start node found in the flowchart.');
+      warnings.push('No Start node found in the form.');
     } else if (startNodes.length > 1) {
-      warnings.push('Multiple Start nodes found in the flowchart.');
+      warnings.push('Multiple Start nodes found in the form.');
     }
 
     const questionNodes = nodes.filter((n) => n.type === 'question');
     if (questionNodes.length === 0) {
-      warnings.push('Flowchart has no question nodes.');
+      warnings.push('Form has no question nodes.');
     }
 
     // Check orphaned questions

@@ -10,6 +10,7 @@ import {
 import type { EdgeProps } from '@xyflow/react';
 import { X, Check, Split, Network, RotateCcw } from 'lucide-react';
 import { resolveNodeGroupId, isNodeInContainer, getContainerBounds } from '../../utils/flowValidator';
+import { OPTION_BASED_TYPES } from '../../types/survey';
 
 function getBend(
   a: { x: number; y: number },
@@ -218,6 +219,9 @@ export function getOrthogonalPathWithDetour({
   let pts: Array<{ x: number; y: number }> = [];
   let labelX = cx;
   let labelY = cy;
+  // A line nobody has reshaped by hand may take the fewest-corner route
+  const isAutoRouted =
+    centerX === undefined && centerY === undefined && corridorOffsetX === undefined && corridorOffsetY === undefined;
 
   // Case 1: Same Side Handles (e.g. Right->Right, Left->Left, Bottom->Bottom, Top->Top)
   if (effectiveSourcePos === effectiveTargetPos) {
@@ -265,6 +269,14 @@ export function getOrthogonalPathWithDetour({
   }
   // Case 2: Perpendicular - Source Horizontal (Right/Left), Target Vertical (Top/Bottom)
   // (Standard for Option Handles to Questions, Group Jump to Questions, Group Frame side exits)
+  else if (isSourceHoriz && isTargetVert && isAutoRouted && isValidXOut(targetX) && isValidYIn(sourceY)) {
+    // Target lies ahead and on the entry side: one corner (L shape)
+    pts = [
+      { x: sourceX, y: sourceY },
+      { x: targetX, y: sourceY },
+      { x: targetX, y: targetY },
+    ];
+  }
   else if (isSourceHoriz && isTargetVert) {
     const xExit = isValidXOut(cx) ? cx : effectiveSourcePos === Position.Right ? sourceX + offset : sourceX - offset;
     const yEntry = isValidYIn(cy) ? cy : effectiveTargetPos === Position.Bottom ? targetY + offset : targetY - offset;
@@ -280,6 +292,14 @@ export function getOrthogonalPathWithDetour({
   }
   // Case 3: Perpendicular - Source Vertical (Bottom/Top), Target Horizontal (Left/Right)
   // (Standard for Questions to Group Jump Left handle, or side entrances)
+  else if (isSourceVert && isTargetHoriz && isAutoRouted && isValidYOut(targetY) && isValidXIn(sourceX)) {
+    // One corner (L shape)
+    pts = [
+      { x: sourceX, y: sourceY },
+      { x: sourceX, y: targetY },
+      { x: targetX, y: targetY },
+    ];
+  }
   else if (isSourceVert && isTargetHoriz) {
     const yExit = isValidYOut(cy) ? cy : effectiveSourcePos === Position.Bottom ? sourceY + offset : sourceY - offset;
     const xEntry = isValidXIn(cx) ? cx : effectiveTargetPos === Position.Right ? targetX + offset : targetX - offset;
@@ -294,7 +314,7 @@ export function getOrthogonalPathWithDetour({
     labelY = cy;
   }
   // Case 4: Parallel Opposite Vertical (Bottom -> Top or Top -> Bottom)
-  // (Standard flowchart vertical flow, Group Frame to Group Frame, Cross-Group stacked flow)
+  // (Standard form vertical flow, Group Frame to Group Frame, Cross-Group stacked flow)
   else if (isSourceVert && isTargetVert) {
     const isForward =
       effectiveSourcePos === Position.Bottom
@@ -340,7 +360,7 @@ export function getOrthogonalPathWithDetour({
     labelY = cy;
   }
   // Case 5: Parallel Opposite Horizontal (Right -> Left or Left -> Right)
-  // (Standard flowchart lateral flow, Jump Right to Question Left)
+  // (Standard form lateral flow, Jump Right to Question Left)
   else if (isSourceHoriz && isTargetHoriz) {
     const isForward =
       effectiveSourcePos === Position.Right
@@ -1043,7 +1063,7 @@ export interface CustomEdgeData {
   isCrossGroup?: boolean;
   sourceGroup?: number;
   targetGroup?: number;
-  traceRole?: 'upstream' | 'downstream' | 'dimmed' | 'normal';
+  traceRole?: 'upstream' | 'downstream' | 'normal';
   centerX?: number;
   centerY?: number;
   labelOffsetX?: number;
@@ -1538,6 +1558,45 @@ export const CustomFlowchartEdge: React.FC<EdgeProps> = ({
     }
   }
 
+  // Same-group links into a question pick the nearest side (top / left / right) live, so moving either
+  // node re-routes the line the short way. Lines reshaped by hand keep their port.
+  const isHandRouted =
+    edgeData.centerX !== undefined || edgeData.centerY !== undefined ||
+    edgeData.corridorOffsetX !== undefined || edgeData.corridorOffsetY !== undefined;
+  if (
+    !isCrossGroupConnection && !isHandRouted && targetNode &&
+    ['question', 'groupJump', 'process', 'document'].includes(targetNode.type || '')
+  ) {
+    const w = (targetNode.measured?.width as number) || (targetNode.width as number) || 260;
+    const h = (targetNode.measured?.height as number) || (targetNode.height as number) || 120;
+    const { x, y } = targetNode.position;
+    // Candidate entries are the node's real input dots (EightWayHandles): top-left, top, top-right, left, right.
+    // Option questions hide their right-side dots (QuestionNode hideRight); never aim at a missing dot.
+    const td = targetNode.data as { answer_type?: any; options?: string };
+    const hasRight = !(targetNode.type === 'question' && OPTION_BASED_TYPES.includes(td.answer_type) && td.options?.trim());
+    const sides = [
+      { pos: Position.Top, ok: sourceY < y, tx: x + w / 2, ty: y },
+      { pos: Position.Top, ok: sourceY < y, tx: x, ty: y },
+      { pos: Position.Top, ok: hasRight && sourceY < y, tx: x + w, ty: y },
+      { pos: Position.Left, ok: sourceX < x, tx: x, ty: y + h / 2 },
+      { pos: Position.Right, ok: hasRight && sourceX > x + w, tx: x + w, ty: y + h / 2 },
+    ].filter((s) => s.ok);
+    if (sides.length) {
+      // Fewest corners first (counted from the real route), then the shortest distance.
+      const score = (s: (typeof sides)[number]) => {
+        const [d] = getOrthogonalPathWithDetour({
+          sourceX, sourceY, sourcePosition, targetX: s.tx, targetY: s.ty, targetPosition: s.pos,
+          borderRadius: 12, offset: edgeData.offset, bounds: intraGroupBounds,
+        });
+        return (d.match(/Q/g) || []).length * 10000 + Math.abs(s.tx - sourceX) + Math.abs(s.ty - sourceY);
+      };
+      const best = sides.map((s) => ({ s, v: score(s) })).reduce((a, b) => (b.v < a.v ? b : a)).s;
+      effectiveTargetPos = best.pos;
+      effectiveTargetX = best.tx;
+      effectiveTargetY = best.ty;
+    }
+  }
+
   // Determine routing geometry
   const routing = edgeData.routingType || 'smoothstep';
 
@@ -1692,8 +1751,6 @@ export const CustomFlowchartEdge: React.FC<EdgeProps> = ({
     strokeColor = '#06b6d4'; // Cyan for upstream ancestors
   } else if (traceRole === 'downstream') {
     strokeColor = '#f59e0b'; // Amber for downstream dependents
-  } else if (traceRole === 'dimmed') {
-    strokeColor = 'rgba(100, 116, 139, 0.22)';
   } else if (edgeData.isError) {
     strokeColor = '#ef4444';
   } else if (isDecisionMatch) {
@@ -1709,14 +1766,13 @@ export const CustomFlowchartEdge: React.FC<EdgeProps> = ({
   }
 
   const isTraced = traceRole === 'upstream' || traceRole === 'downstream';
-  const isDimmed = traceRole === 'dimmed';
 
   const edgeStyle: React.CSSProperties = {
     ...style,
     stroke: strokeColor,
     strokeWidth: isTraced ? 3 : selected ? 2.5 : style.strokeWidth || 2,
     strokeDasharray: isTraced ? '6 4' : isCrossGroup || isConditional || isDecisionElse ? '5 5' : style.strokeDasharray,
-    opacity: isDimmed ? 0.15 : style.opacity ?? 1,
+    opacity: style.opacity ?? 1,
     transition: 'stroke 0.25s, stroke-width 0.25s, opacity 0.25s',
   };
 
@@ -1979,17 +2035,17 @@ export const CustomFlowchartEdge: React.FC<EdgeProps> = ({
 
   return (
     <>
-      {/* Base Visible Flowchart Edge */}
+      {/* Base Visible Form Edge */}
       <BaseEdge
         id={id}
         path={edgePath}
         markerEnd={effectiveMarkerEnd}
         style={edgeStyle}
-        className={`custom-flowchart-base-edge ${selected ? 'is-selected' : ''} ${isTraced ? 'is-traced' : ''} ${isDimmed ? 'is-dimmed' : ''}`}
+        className={`custom-flowchart-base-edge ${selected ? 'is-selected' : ''} ${isTraced ? 'is-traced' : ''}`}
       />
 
       {/* Visual Guide / Corridor Highlight when hovered, selected, or dragging */}
-      {(isHovered || isDragging || selected) && !isDimmed && (
+      {(isHovered || isDragging || selected) && (
         <path
           d={edgePath}
           fill="none"
@@ -2017,7 +2073,7 @@ export const CustomFlowchartEdge: React.FC<EdgeProps> = ({
         onMouseLeave={() => setIsHovered(false)}
         style={{
           cursor: isDragging ? (resizeCursor === 'grab' ? 'grabbing' : resizeCursor) : resizeCursor,
-          pointerEvents: isDimmed ? 'none' : 'stroke',
+          pointerEvents: 'stroke',
         }}
       >
         <title>Click and drag line directly to resize / reposition corridor (Double-click to reset)</title>
@@ -2028,11 +2084,11 @@ export const CustomFlowchartEdge: React.FC<EdgeProps> = ({
           style={{
             position: 'absolute',
             transform: `translate(-50%, -50%) translate(${pillX}px,${pillY}px)`,
-            pointerEvents: isDimmed ? 'none' : 'all',
+            pointerEvents: 'all',
           }}
           className={`custom-edge-badge-container nodrag nopan ${selected ? 'is-selected' : ''} ${hasCustomBend ? 'is-customized-path' : ''
             } ${isCrossGroup ? 'is-cross-group' : isConditional ? 'is-conditional' : ''} ${isTraced ? 'is-traced' : ''
-            } ${isDimmed ? 'is-dimmed' : ''}`}
+            }`}
         >
           {/* Live Dragging Tooltip directly above line */}
           {isDragging && dragInfo && (

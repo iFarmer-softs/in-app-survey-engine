@@ -52,13 +52,13 @@ export const CreateFlowchartModal: React.FC<CreateFlowchartModalProps> = ({
           <Sparkles size={18} className="text-emerald" />
         </div>
       }
-      title="Create New Flowchart"
-      subtitle="Initialize a blank survey canvas ready for drag-and-drop flowchart symbols"
+      title="Create New Form"
+      subtitle="Initialize a blank survey canvas ready for drag-and-drop symbols"
     >
       <form onSubmit={handleSubmit} className="modal-body-form">
         <div className="form-group">
           <label className="form-label required-label">
-            Flowchart Title (English) *
+            Form Title (English) *
           </label>
           <input
             type="text"
@@ -138,7 +138,7 @@ export const CreateFlowchartModal: React.FC<CreateFlowchartModalProps> = ({
             disabled={!title.trim()}
             className="btn btn-primary create-submit-btn"
           >
-            <span>Create Flowchart</span>
+            <span>Create Form</span>
             <ArrowRight size={16} />
           </button>
         </div>

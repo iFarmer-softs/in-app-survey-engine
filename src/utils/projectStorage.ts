@@ -25,7 +25,7 @@ export function ensureProjectVersions(project: FlowchartProject): FlowchartProje
     id: initialVersionId,
     version: currentVersion,
     title: project.status === 'published' ? 'Initial Published Release' : 'Initial Working Draft',
-    description: project.description || 'Base flowchart baseline snapshot.',
+    description: project.description || 'Base form baseline snapshot.',
     status: project.status,
     createdAt: project.createdAt || new Date().toISOString(),
     createdBy: 'System / Author',
@@ -52,9 +52,9 @@ export function getInitialSeedProjects(): FlowchartProject[] {
 
   const blankProject: FlowchartProject = {
     id: newId,
-    title: 'New Survey Flowchart',
-    titleBn: 'নতুন জরিপ ফ্লোচার্ট',
-    description: 'Blank flowchart canvas ready for survey creation.',
+    title: 'New Survey Form',
+    titleBn: 'নতুন জরিপ ফর্ম',
+    description: 'Blank form canvas ready for survey creation.',
     status: 'draft',
     currentVersion: '0.1.0',
     createdAt: now,
@@ -228,9 +228,9 @@ export function createBlankProject(
 
   const project: FlowchartProject = {
     id: newId,
-    title: title.trim() || 'New Survey Flowchart',
-    titleBn: titleBn?.trim() || title.trim() || 'নতুন সার্ভে ফ্লোচার্ট',
-    description: description?.trim() || 'Empty flowchart ready for design.',
+    title: title.trim() || 'New Survey Form',
+    titleBn: titleBn?.trim() || title.trim() || 'নতুন সার্ভে ফর্ম',
+    description: description?.trim() || 'Empty form ready for design.',
     status: 'draft',
     currentVersion: '0.1.0',
     versions: [initialVersion],

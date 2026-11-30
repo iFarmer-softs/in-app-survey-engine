@@ -226,7 +226,7 @@ export const InputTypeViewsPanel: React.FC<InputTypeViewsPanelProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px' }}>
             <Sliders size={15} style={{ color: 'var(--primary-color, #10b981)' }} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc', letterSpacing: '0.2px' }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '0.2px' }}>
               {selectedNode
                 ? selectedNode.type === 'question'
                   ? 'Question Inspector'
@@ -1262,7 +1262,7 @@ export const InputTypeViewsPanel: React.FC<InputTypeViewsPanelProps> = ({
                     style={{
                       fontWeight: 600,
                       fontSize: 13,
-                      color: '#f8fafc',
+                      color: 'var(--text-primary)',
                     }}
                   >
                     {matchedGroup.title}
@@ -1692,7 +1692,7 @@ export const InputTypeViewsPanel: React.FC<InputTypeViewsPanelProps> = ({
           );
         })()}
 
-        {/* If Other Flowchart Node (Start, End, Process, Document) */}
+        {/* If Other Form Node (Start, End, Process, Document) */}
         {selectedNode &&
           selectedNode.type !== 'question' &&
           selectedNode.type !== 'decision' &&

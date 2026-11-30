@@ -341,7 +341,7 @@ export function useFlowCanvasConnections({
             sourceHandle: resolvedSourceHandle,
             targetHandle: resolvedTargetHandle,
             type: 'surveyEdge',
-            animated: true,
+            animated: true, // every drawn link is a condition ("any answer" at least), shown dashed
             label: edgeLabel,
             style: {
               stroke: strokeColor,

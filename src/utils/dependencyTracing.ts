@@ -10,8 +10,8 @@ export interface DependencyTraceResult {
   successorNodes: Node[];
 }
 
-export type TraceNodeRole = 'selected' | 'ancestor' | 'descendant' | 'dimmed' | 'normal';
-export type TraceEdgeRole = 'upstream' | 'downstream' | 'dimmed' | 'normal';
+export type TraceNodeRole = 'selected' | 'ancestor' | 'descendant' | 'normal';
+export type TraceEdgeRole = 'upstream' | 'downstream' | 'normal';
 
 /**
  * Calculates upstream (ancestor/predecessor) and downstream (descendant/successor)
@@ -119,7 +119,7 @@ export function getTraceNodeRole(
   if (nodeId === trace.selectedNodeId) return 'selected';
   if (trace.ancestorNodeIds.has(nodeId)) return 'ancestor';
   if (trace.descendantNodeIds.has(nodeId)) return 'descendant';
-  return 'dimmed';
+  return 'normal'; // unrelated items stay as they are; only the traced path is highlighted
 }
 
 /**
@@ -132,7 +132,7 @@ export function getTraceEdgeRole(
   if (!trace) return 'normal';
   if (trace.ancestorEdgeIds.has(edgeId)) return 'upstream';
   if (trace.descendantEdgeIds.has(edgeId)) return 'downstream';
-  return 'dimmed';
+  return 'normal'; // unrelated items stay as they are; only the traced path is highlighted
 }
 
 /**

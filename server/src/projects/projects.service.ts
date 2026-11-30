@@ -247,7 +247,7 @@ export class ProjectsService {
       description: dto.description || '',
       status: dto.isPublished ? 'published' : 'draft',
       createdAt: now,
-      createdBy: dto.createdBy || 'Flowchart Author',
+      createdBy: dto.createdBy || 'Form Author',
       nodeCount: currentNodes.length,
       edgeCount: currentEdges.length,
       questionCount: currentNodes.filter((n: any) => n.type === 'question').length,

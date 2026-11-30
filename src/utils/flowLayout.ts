@@ -36,7 +36,7 @@ export function calculateGroupQuestionLayout(questions: any[]) {
 }
 
 /**
- * Intelligent Hierarchical Tree / DAG Auto-Layout for Flowcharts.
+ * Intelligent Hierarchical Tree / DAG Auto-Layout for Forms.
  * - Respects topological dependencies (root -> questions -> decision branches -> sub-questions -> end).
  * - Distributes sibling branches horizontally so they do not overlap vertically.
  * - Places isolated/orphan nodes into a tidy side column for visibility.

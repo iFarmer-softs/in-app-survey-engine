@@ -138,9 +138,9 @@ export const SEED_GROUPS: ReusableQuestionGroup[] = [
 export const SEED_PROJECTS: FlowchartProject[] = [
   {
     id: 'proj-blank-survey',
-    title: 'New Survey Flowchart',
-    titleBn: 'নতুন জরিপ ফ্লোচার্ট',
-    description: 'Blank flowchart canvas ready for survey creation.',
+    title: 'New Survey Form',
+    titleBn: 'নতুন জরিপ ফর্ম',
+    description: 'Blank form canvas ready for survey creation.',
     status: 'draft',
     currentVersion: '0.1.0',
     publishedVersionId: undefined,

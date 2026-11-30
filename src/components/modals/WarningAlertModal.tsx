@@ -36,7 +36,7 @@ export const WarningAlertModal: React.FC<WarningAlertModalProps> = ({
         </div>
       }
       title={data.title}
-      subtitle="Flowchart Branching Logic Conflict"
+      subtitle="Form Branching Logic Conflict"
     >
       {/* Modal Body */}
       <div className="warning-modal-body">

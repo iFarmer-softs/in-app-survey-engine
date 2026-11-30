@@ -636,13 +636,13 @@ public class CompilerService {
         }
 
         if (startNodes.isEmpty()) {
-            warnings.add("No Start node found in the flowchart.");
+            warnings.add("No Start node found in the form.");
         } else if (startNodes.size() > 1) {
-            warnings.add("Multiple Start nodes found in the flowchart.");
+            warnings.add("Multiple Start nodes found in the form.");
         }
 
         if (questionNodes.isEmpty()) {
-            warnings.add("Flowchart has no question nodes.");
+            warnings.add("Form has no question nodes.");
         }
 
         for (JsonNode q : questionNodes) {
